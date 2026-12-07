@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d2bd8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Atendimento">
+<title>Atendimento ML</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d2bd8'/%3E%3Cpath d='M14 20h36v20H30l-9 8v-8h-7z' fill='white'/%3E%3C/svg%3E">
+<style>
+/* VOICE: ferramenta de trabalho, rapida, sem enfeite. IDEA: fila de atendimento de balcao.
+   PICTURE: a propria fila de cartoes. COLOUR/TYPE: branco, tinta escura, azul ultramar, ambar e vermelho so para atraso.
+   LAYOUT: barra fixa com abas e contas, coluna unica de cartoes, botoes grandes no polegar. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f4f7,#0d0e18);--card:light-dark(#fff,#171927);--ink:light-dark(#14110f,#eceef6);--mute:light-dark(#5d6170,#9aa0b4);--line:light-dark(#e2e4ea,#2a2d3f);--acc:#1d2bd8;--acc2:light-dark(#e8eaff,#22265a);--buy:light-dark(#eef0f4,#23263a);--warn:#b45309;--warnbg:light-dark(#fff4e0,#3a2a10);--bad:#c62828;--ok:#1b7f45}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;overflow-x:clip}
+button,textarea,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#login{min-height:100dvh;display:grid;place-items:center;padding:24px}
+#login form{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px 22px}
+#login h1{font-size:26px;line-height:1.1;margin:0 0 6px}
+#login p{color:var(--mute);margin:0 0 18px;font-size:15px}
+.in{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
+.btn{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
+.btn:focus-visible,.in:focus-visible,textarea:focus-visible,.tab:focus-visible,.chip:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.full{width:100%;margin-top:12px}
+.err{color:var(--bad);font-size:14px;margin-top:10px;min-height:1em}
+</style>
+<div id="login" hidden>
+  <form id="loginForm">
+    <h1>Atendimento ML</h1>
+    <p>Perguntas e mensagens pós-venda das 5 contas. Use a senha do painel do celular.</p>
+    <input class="in" id="pw" type="password" autocomplete="current-password" placeholder="Senha do celular" required>
+    <button class="btn pri full" type="submit">Entrar</button>
+    <div class="err" id="loginErr"></div>
+  </form>
+</div>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 10px) 14px 0}
+.top{display:flex;align-items:center;gap:10px}
+.top h1{font-size:20px;margin:0;flex:1;line-height:1.1}
+.top small{display:block;font-weight:400;font-size:13px;color:var(--mute);margin-top:2px}
+.ico{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer}
+.ico svg{width:20px;height:20px}
+.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:10px;background:var(--bg);padding:4px;border-radius:12px}
+.tab{min-height:42px;padding:0 4px;border:0;border-radius:9px;background:none;font-weight:600;font-size:14px;white-space:nowrap;cursor:pointer;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+.n{display:inline-block;min-width:20px;padding:0 5px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;line-height:19px;margin-left:4px}
+.n.z{background:var(--line);color:var(--mute)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+</style>
+<div id="app" hidden>
+<header>
+  <div class="top">
+    <h1>Atendimento ML<small id="upd">Carregando…</small></h1>
+    <button class="ico" id="refresh" aria-label="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
+    <button class="ico" id="logout" aria-label="Sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-t="q">Perguntas<span class="n z" id="nq">0</span></button>
+    <button class="tab" role="tab" data-t="m">Mensagens<span class="n z" id="nm">0</span></button>
+    <button class="tab" role="tab" data-t="s">Enviadas<span class="n z" id="ns">0</span></button>
+  </div>
+  <div class="chips" id="chips"></div>
+</header>
+
+<style>
+main{padding:12px 12px calc(env(safe-area-inset-bottom) + 90px);max-width:720px;margin:0 auto;display:grid;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:13px;color:var(--mute)}
+.acct{font-weight:700;font-size:12px;padding:2px 8px;border-radius:6px;color:#fff;white-space:nowrap}
+.age{margin-left:auto;font-weight:600;white-space:nowrap}
+.age.w{color:var(--warn)}.age.r{color:var(--bad)}
+.buyer{font-weight:600;color:var(--ink)}
+.item{display:block;margin:8px 0 10px;font-size:14px;color:var(--acc);text-decoration:none;line-height:1.35}
+.item:hover{text-decoration:underline}
+.q{background:var(--buy);border-radius:4px 14px 14px 14px;padding:10px 12px;margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.conv{display:grid;gap:6px;margin-bottom:10px}
+.bub{max-width:88%;padding:8px 11px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.bub.b{background:var(--buy);border-top-left-radius:4px;justify-self:start}
+.bub.s{background:var(--acc2);border-top-right-radius:4px;justify-self:end}
+.bub time{display:block;font-size:12px;color:var(--mute);margin-top:3px}
+.more{background:none;border:0;color:var(--acc);font-weight:600;padding:4px 0;cursor:pointer;font-size:14px;justify-self:start}
+.note{background:var(--warnbg);color:light-dark(#7a3d06,#ffd59a);border-radius:10px;padding:8px 10px;font-size:14px;margin:0 0 10px}
+.note.e{background:light-dark(#fdecec,#3d1717);color:light-dark(#8e1c1c,#ffb3b3)}
+.sum{font-size:14px;color:var(--mute);margin:0 0 10px}
+.st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--bg);color:var(--ink);white-space:nowrap}
+textarea{width:100%;min-height:120px;resize:vertical;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px;line-height:1.45}
+.cnt{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);margin:4px 2px 10px}
+.cnt .over{color:var(--bad);font-weight:700}
+.acts{display:flex;gap:8px}
+.acts .pri{flex:1}
+.pri.arm{background:var(--ok);border-color:var(--ok)}
+.btn[disabled]{opacity:.5;cursor:default}
+.ghost{background:none}
+.empty{text-align:center;color:var(--mute);padding:48px 16px}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+.sent-text{margin:8px 0 0;padding:10px 12px;border-left:3px solid var(--acc);background:var(--bg);border-radius:0 10px 10px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:9;max-width:560px;margin:0 auto;padding:13px 16px;border-radius:14px;background:var(--ink);color:var(--card);font-weight:600;box-shadow:0 6px 24px #0004;transform:translateY(160%);transition:transform .25s}
+#toast.on{transform:none}
+#toast.bad{background:var(--bad);color:#fff}
+</style>
+<main id="list"></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const API = "https://ysyvcyhwnfqsavhvstqw.supabase.co/functions/v1/ml-mobile";
+const ACCTS = {
+  ORTEGAINJECAO: ["OT", "#1d2bd8"], "AVALON PARTS": ["AV", "#0f766e"], ATACADAOINJECAO: ["AT", "#b45309"],
+  LOJAORTEGAVIRTUAL: ["OTV", "#7c3aed"], ALEPECAS: ["ALE", "#be185d"],
+};
+const Q_SEND = ["pending_review", "needs_human", "scheduled", "failed"];
+const M_SEND = ["pending_review", "needs_human", "failed"];
+const M_DISMISS = ["new", "pending_review", "needs_human", "posvenda", "failed"];
+const Q_ST = { pending_review: "Rascunho pronto", needs_human: "Precisa de vocês", scheduled: "Envio automático programado", failed: "Falhou", sending: "Enviando…" };
+const M_ST = { new: "Atendente preparando", processing: "Atendente preparando", pending_review: "Rascunho pronto", needs_human: "Precisa de vocês", posvenda: "Reclamação aberta", failed: "Falhou", sending: "Enviando…" };
+
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
+};
+let token = store.get("mlm_token") || "";
+let data = null, tab = store.get("mlm_tab") || "q", acct = "all", loading = false, armed = null, armTimer = null;
+const busy = new Set();
+let drafts = {};
+try { drafts = JSON.parse(store.get("mlm_drafts") || "{}"); } catch { drafts = {}; }
+const expanded = new Set();
+const saveDrafts = () => store.set("mlm_drafts", JSON.stringify(drafts));
+// Texto editado so vale enquanto o rascunho do servidor for o mesmo de quando foi editado.
+const draftOf = (key, server) => { const d = drafts[key]; return d && d.b === (server ?? "") ? d.t : (server ?? ""); };
+function pruneDrafts() {
+  const live = new Map([...data.questions.map((r) => [`q:${r.id}`, r.draft_answer]), ...data.messages.map((r) => [`m:${r.id}`, r.draft_message])]);
+  for (const k of Object.keys(drafts)) if (!live.has(k) || drafts[k].b !== (live.get(k) ?? "")) delete drafts[k];
+  saveDrafts();
+}
+
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const safeUrl = (u) => (typeof u === "string" && u.startsWith("https://") ? u : "");
+const nick = (id) => data?.accounts.find((a) => Number(a.user_id) === Number(id))?.nickname || String(id);
+const tag = (id) => { const n = nick(id); const [s, c] = ACCTS[n] || [n.slice(0, 4), "#5d6170"]; return `<span class="acct" style="background:${c}">${esc(s)}</span>`; };
+const mins = (iso) => Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+function ago(iso) {
+  if (!iso) return "";
+  const m = mins(iso);
+  if (m < 1) return "agora"; if (m < 60) return `há ${m} min`;
+  const h = Math.floor(m / 60); if (h < 24) return `há ${h} h${m % 60 && h < 6 ? ` ${m % 60}` : ""}`;
+  return `há ${Math.floor(h / 24)} d`;
+}
+const ageCls = (iso) => { const m = mins(iso); return m >= 180 ? "r" : m >= 60 ? "w" : ""; };
+const hhmm = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+function toast(msg, bad) {
+  const t = $("#toast"); t.textContent = msg; t.className = bad ? "on bad" : "on";
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.className = bad ? "bad" : ""), bad ? 6000 : 3000);
+}
+
+async function call(action, extra = {}) {
+  const res = await fetch(API, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ action, ...extra }) });
+  const body = await res.json().catch(() => ({}));
+  if (res.status === 401) { showLogin("Senha incorreta ou alterada."); throw new Error("unauthorized"); }
+  if (res.status === 429) { showLogin(body.message || "Muitas senhas erradas. Tente mais tarde."); throw new Error("unauthorized"); }
+  if (body.error === "mobile_token_not_configured") { showLogin("A senha do celular ainda não foi cadastrada no Supabase."); throw new Error("unauthorized"); }
+  if (body.error === "origin_not_allowed") throw new Error("Este endereço não está liberado para o painel.");
+  if (!res.ok && !("ok" in body)) throw new Error(body.error || body.message || `Erro ${res.status}`);
+  return body;
+}
+
+function showLogin(msg) {
+  token = ""; store.set("mlm_token", null);
+  $("#app").hidden = true; $("#login").hidden = false; $("#loginErr").textContent = msg || "";
+}
+
+async function load(manual) {
+  if (loading || !token) return;
+  loading = true; $("#refresh").classList.add("spin");
+  try {
+    data = await call("list");
+    pruneDrafts();
+    $("#login").hidden = true; $("#app").hidden = false;
+    $("#upd").textContent = `Atualizado ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+    render();
+  } catch (e) {
+    if (e.message !== "unauthorized") { $("#upd").textContent = "Sem conexão — tentando de novo"; if (manual) toast(e.message, true); }
+  } finally { loading = false; $("#refresh").classList.remove("spin"); }
+}
+
+const byAcct = (rows) => (acct === "all" ? rows : rows.filter((r) => String(r.seller_id) === acct));
+const sentRows = () => [
+  ...data.sent.questions.map((r) => ({ ...r, kind: "q" })),
+  ...data.sent.messages.map((r) => ({ ...r, kind: "m" })),
+].sort((a, b) => Date.parse(b.sent_at) - Date.parse(a.sent_at));
+
+function render() {
+  if (!data) return;
+  const sets = { q: data.questions, m: data.messages, s: sentRows() };
+  for (const k of ["q", "m", "s"]) { const el = $("#n" + k); el.textContent = sets[k].length; el.className = "n" + (sets[k].length && k !== "s" ? "" : " z"); }
+  document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", b.dataset.t === tab));
+  const pend = data.questions.length + data.messages.length;
+  document.title = pend ? `(${pend}) Atendimento ML` : "Atendimento ML";
+  const rows = sets[tab];
+  $("#chips").innerHTML = [`<button class="chip" data-a="all" aria-pressed="${acct === "all"}">Todas · ${rows.length}</button>`,
+    ...data.accounts.map((a) => { const c = rows.filter((r) => Number(r.seller_id) === Number(a.user_id)).length; const [s] = ACCTS[a.nickname] || [a.nickname];
+      return `<button class="chip" data-a="${esc(a.user_id)}" aria-pressed="${acct === String(a.user_id)}">${esc(s)} · ${c}</button>`; })].join("");
+  const shown = byAcct(rows);
+  if (!shown.length) {
+    $("#list").innerHTML = `<div class="empty"><b>${tab === "s" ? "Nada enviado hoje" : "Nada pendente"}</b>${tab === "s" ? "As respostas enviadas hoje aparecem aqui." : "Atualiza sozinho a cada minuto."}</div>`;
+    return;
+  }
+  $("#list").innerHTML = shown.map(tab === "q" ? qCard : tab === "m" ? mCard : sCard).join("");
+}
+
+function counter(key, text, max, greet) {
+  const len = text.length; const room = greet ? max - 45 : max;
+  return `<div class="cnt" data-cnt="${key}"><span>${greet ? "A saudação entra sozinha" : "Saudação e assinatura entram sozinhas"}</span><span class="${len > room ? "over" : ""}">${len}/${room}</span></div>`;
+}
+
+function actions(key, canSend, canDrop, extra = "") {
+  const b = busy.has(key);
+  return `<div class="acts">${canDrop ? `<button class="btn ghost" data-do="drop" data-k="${key}" ${b ? "disabled" : ""}>Descartar</button>` : ""}${extra}
+    ${canSend ? `<button class="btn pri${armed === key ? " arm" : ""}" data-do="send" data-k="${key}" ${b ? "disabled" : ""}>${b ? "Enviando…" : armed === key ? "Toque de novo para enviar" : "Enviar"}</button>` : ""}</div>`;
+}
+
+function qCard(r) {
+  const key = `q:${r.id}`; const text = draftOf(key, r.draft_answer); const can = Q_SEND.includes(r.status);
+  const link = safeUrl(r.item_permalink);
+  return `<article class="card" data-key="${key}">
+    <div class="meta">${tag(r.seller_id)}<span class="buyer">${esc(r.buyer_nickname || "Comprador")}</span><span class="st">${esc(Q_ST[r.status] || r.status)}</span><span class="age ${ageCls(r.question_date)}">${ago(r.question_date)}</span></div>
+    ${link ? `<a class="item" href="${esc(link)}" target="_blank" rel="noopener">${esc(r.item_title || r.item_id)}</a>` : `<div class="item">${esc(r.item_title || r.item_id || "")}</div>`}
+    <p class="q">${esc(r.question_text)}</p>
+    ${r.status === "needs_human" && r.escalation_reason ? `<p class="note">${esc(r.escalation_reason)}</p>` : ""}
+    ${r.error ? `<p class="note e">${esc(r.error)}</p>` : ""}
+    ${r.status === "scheduled" && r.send_after ? `<p class="note">Sai sozinha às ${esc(hhmm(r.send_after))}.</p>` : ""}
+    <textarea data-k="${key}" placeholder="Escreva a resposta…" ${can ? "" : "disabled"}>${esc(text)}</textarea>
+    ${counter(key, text, 2000, false)}
+    ${actions(key, can, can, r.status === "scheduled" ? `<button class="btn ghost" data-do="cancel" data-k="${key}">Segurar</button>` : "")}
+  </article>`;
+}
+
+function bubbles(list) {
+  return list.map((m) => `<div class="bub ${m.fromBuyer ? "b" : "s"}">${esc(m.text || "")}${m.attachments ? `${m.text ? "\n" : ""}📎 ${m.attachments} anexo(s) — abrir no Mercado Livre` : ""}<time>${esc(hhmm(m.date))}</time></div>`).join("");
+}
+
+function mCard(r) {
+  const key = `m:${r.id}`; const text = draftOf(key, r.draft_message); const can = M_SEND.includes(r.bot_status);
+  const conv = Array.isArray(r.messages) ? r.messages : []; const open = expanded.has(key); const vis = open ? conv : conv.slice(-4);
+  const link = safeUrl(r.item_permalink); const max = Number(r.max_chars) || 350;
+  const preparing = ["new", "processing"].includes(r.bot_status);
+  return `<article class="card" data-key="${key}">
+    <div class="meta">${tag(r.seller_id)}<span class="buyer">${esc(r.buyer_nickname || "Comprador")}</span><span class="st">${esc(M_ST[r.bot_status] || r.bot_status)}</span><span class="age ${ageCls(r.last_buyer_at)}">${ago(r.last_buyer_at)}</span></div>
+    ${link ? `<a class="item" href="${esc(link)}" target="_blank" rel="noopener">${esc(r.item_title || "Anúncio")}</a>` : r.item_title ? `<div class="item">${esc(r.item_title)}</div>` : ""}
+    ${r.summary ? `<p class="sum">${esc(r.summary)}</p>` : ""}
+    <div class="conv">${conv.length > 4 ? `<button class="more" data-do="more" data-k="${key}">${open ? "Mostrar só as últimas" : `Ver as ${conv.length} mensagens`}</button>` : ""}${bubbles(vis)}</div>
+    ${r.bot_status === "posvenda" ? `<p class="note">Venda com reclamação aberta${r.claim_id ? ` (${esc(r.claim_id)})` : ""}: a conversa fica com o pós-venda.</p>` : ""}
+    ${r.bot_status === "needs_human" && r.reason ? `<p class="note">${esc(r.reason)}</p>` : ""}
+    ${r.error ? `<p class="note e">${esc(r.error)}</p>` : ""}
+    ${preparing ? `<p class="sum">A atendente está preparando o rascunho. Atualiza em até um minuto.</p>` : `<textarea data-k="${key}" data-max="${max}" placeholder="Escreva a mensagem…" ${can ? "" : "disabled"}>${esc(text)}</textarea>${counter(key, text, max, true)}`}
+    ${actions(key, can && !preparing, M_DISMISS.includes(r.bot_status))}
+  </article>`;
+}
+
+function sCard(r) {
+  return `<article class="card">
+    <div class="meta">${tag(r.seller_id)}<span class="buyer">${esc(r.buyer_nickname || "Comprador")}</span><span class="st">${r.kind === "q" ? "Pergunta" : "Mensagem"}</span><span class="age">${esc(new Date(r.sent_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }))}</span></div>
+    ${r.item_title ? `<div class="item" style="color:var(--mute)">${esc(r.item_title)}</div>` : ""}
+    <p class="q">${esc(r.kind === "q" ? r.question_text : r.summary || "")}</p>
+    <div class="sent-text">${esc(r.kind === "q" ? r.final_answer : r.sent_message)}</div>
+    <div class="cnt"><span>${(r.kind === "q" ? r.answered_by : r.sent_by) === "bot" ? "Enviada pelo robô" : "Aprovada no painel"}</span></div>
+  </article>`;
+}
+
+async function act(kind, key) {
+  const [type, id] = key.split(":");
+  const row = type === "q" ? data.questions.find((r) => String(r.id) === id) : data.messages.find((r) => String(r.id) === id);
+  const text = draftOf(key, type === "q" ? row?.draft_answer : row?.draft_message).trim();
+  if (kind === "send" && !text) return toast("A resposta está vazia.", true);
+  const action = { q: { send: "q_send", drop: "q_discard", cancel: "q_cancel" }, m: { send: "m_send", drop: "m_dismiss" } }[type][kind];
+  busy.add(key); armed = null; render();
+  try {
+    const r = await call(action, { id, text });
+    if (r.ok) {
+      toast(r.message || (kind === "send" ? "Enviada." : kind === "cancel" ? "Envio automático cancelado." : "Descartada."));
+      delete drafts[key]; saveDrafts();
+    } else toast(r.message || r.error || "Não foi possível concluir.", true);
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message, true); }
+  busy.delete(key);
+  await load();
+}
+
+document.addEventListener("click", (ev) => {
+  const t = ev.target.closest("[data-t],[data-a],[data-do]"); if (!t) return;
+  if (t.dataset.t) { tab = t.dataset.t; store.set("mlm_tab", tab); armed = null; render(); window.scrollTo(0, 0); return; }
+  if (t.dataset.a) { acct = t.dataset.a; render(); return; }
+  const key = t.dataset.k; const d = t.dataset.do;
+  if (d === "more") { expanded.has(key) ? expanded.delete(key) : expanded.add(key); render(); return; }
+  if (d === "send" || d === "drop") {
+    const armKey = d === "drop" ? "drop:" + key : key;
+    if (armed !== armKey) {
+      armed = armKey; render();
+      if (d === "drop") { const b = document.querySelector(`[data-do="drop"][data-k="${key}"]`); if (b) b.textContent = "Confirmar descarte"; }
+      clearTimeout(armTimer); armTimer = setTimeout(() => { armed = null; render(); }, 4000);
+      return;
+    }
+    clearTimeout(armTimer); act(d, key); return;
+  }
+  if (d === "cancel") act("cancel", key);
+});
+
+document.addEventListener("input", (ev) => {
+  const ta = ev.target; if (ta.tagName !== "TEXTAREA") return;
+  const key = ta.dataset.k; const [ty, id] = key.split(":");
+  const row = ty === "q" ? data.questions.find((r) => String(r.id) === id) : data.messages.find((r) => String(r.id) === id);
+  drafts[key] = { t: ta.value, b: (ty === "q" ? row?.draft_answer : row?.draft_message) ?? "" }; saveDrafts();
+  const cnt = document.querySelector(`[data-cnt="${key}"] span:last-child`);
+  if (cnt) { const greet = !!ta.dataset.max; const room = greet ? Number(ta.dataset.max) - 45 : 2000; cnt.textContent = `${ta.value.length}/${room}`; cnt.className = ta.value.length > room ? "over" : ""; }
+  if (armed === key) { armed = null; }
+});
+
+$("#loginForm").addEventListener("submit", (ev) => {
+  ev.preventDefault(); token = $("#pw").value.trim(); if (!token) return;
+  store.set("mlm_token", token); $("#loginErr").textContent = ""; load(true);
+});
+$("#refresh").addEventListener("click", () => load(true));
+$("#logout").addEventListener("click", () => showLogin(""));
+
+const typing = () => document.activeElement?.tagName === "TEXTAREA" || armed || busy.size;
+setInterval(() => { if (document.visibilityState === "visible" && !typing()) load(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !typing()) load(); });
+
+if (token) { $("#app").hidden = false; load(); } else showLogin("");
+}
+</script>
+</body>
+</html>
