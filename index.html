@@ -227,8 +227,17 @@ function render() {
   $("#list").innerHTML = shown.map(tab === "q" ? qCard : tab === "m" ? mCard : sCard).join("");
 }
 
-function counter(key, text, max, greet) {
-  const len = text.length; const room = greet ? max - 45 : max;
+// Perguntas: o ml-admin recusa resposta final acima de 1900 caracteres (margem dentro dos 2000 do ML) e monta
+// "Olá, <comprador>! <texto> gratos, equipe <CONTA>." (frameAnswer). O espaço que sobra para a atendente desconta isso.
+const Q_MAX = 1900;
+function qRoom(r) {
+  const greeting = r.buyer_nickname ? `Olá, ${r.buyer_nickname}!` : "Olá!";
+  const signature = `gratos, equipe ${nick(r.seller_id).replace(/\s+/g, "")}.`;
+  return Q_MAX - greeting.length - signature.length - 2;
+}
+
+function counter(key, text, room, greet) {
+  const len = text.length;
   return `<div class="cnt" data-cnt="${key}"><span>${greet ? "A saudação entra sozinha" : "Saudação e assinatura entram sozinhas"}</span><span class="${len > room ? "over" : ""}">${len}/${room}</span></div>`;
 }
 
@@ -240,7 +249,7 @@ function actions(key, canSend, canDrop, extra = "") {
 
 function qCard(r) {
   const key = `q:${r.id}`; const text = draftOf(key, r.draft_answer); const can = Q_SEND.includes(r.status);
-  const link = safeUrl(r.item_permalink);
+  const link = safeUrl(r.item_permalink); const room = qRoom(r);
   return `<article class="card" data-key="${key}">
     <div class="meta">${tag(r.seller_id)}<span class="buyer">${esc(r.buyer_nickname || "Comprador")}</span><span class="st">${esc(Q_ST[r.status] || r.status)}</span><span class="age ${ageCls(r.question_date)}">${ago(r.question_date)}</span></div>
     ${link ? `<a class="item" href="${esc(link)}" target="_blank" rel="noopener">${esc(r.item_title || r.item_id)}</a>` : `<div class="item">${esc(r.item_title || r.item_id || "")}</div>`}
@@ -248,8 +257,8 @@ function qCard(r) {
     ${r.status === "needs_human" && r.escalation_reason ? `<p class="note">${esc(r.escalation_reason)}</p>` : ""}
     ${r.error ? `<p class="note e">${esc(r.error)}</p>` : ""}
     ${r.status === "scheduled" && r.send_after ? `<p class="note">Sai sozinha às ${esc(hhmm(r.send_after))}.</p>` : ""}
-    <textarea data-k="${key}" placeholder="Escreva a resposta…" ${can ? "" : "disabled"}>${esc(text)}</textarea>
-    ${counter(key, text, 2000, false)}
+    <textarea data-k="${key}" data-room="${room}" placeholder="Escreva a resposta…" ${can ? "" : "disabled"}>${esc(text)}</textarea>
+    ${counter(key, text, room, false)}
     ${actions(key, can, can, r.status === "scheduled" ? `<button class="btn ghost" data-do="cancel" data-k="${key}">Segurar</button>` : "")}
   </article>`;
 }
@@ -271,7 +280,7 @@ function mCard(r) {
     ${r.bot_status === "posvenda" ? `<p class="note">Venda com reclamação aberta${r.claim_id ? ` (${esc(r.claim_id)})` : ""}: a conversa fica com o pós-venda.</p>` : ""}
     ${r.bot_status === "needs_human" && r.reason ? `<p class="note">${esc(r.reason)}</p>` : ""}
     ${r.error ? `<p class="note e">${esc(r.error)}</p>` : ""}
-    ${preparing ? `<p class="sum">A atendente está preparando o rascunho. Atualiza em até um minuto.</p>` : `<textarea data-k="${key}" data-max="${max}" placeholder="Escreva a mensagem…" ${can ? "" : "disabled"}>${esc(text)}</textarea>${counter(key, text, max, true)}`}
+    ${preparing ? `<p class="sum">A atendente está preparando o rascunho. Atualiza em até um minuto.</p>` : `<textarea data-k="${key}" data-room="${max - 45}" placeholder="Escreva a mensagem…" ${can ? "" : "disabled"}>${esc(text)}</textarea>${counter(key, text, max - 45, true)}`}
     ${actions(key, can && !preparing, M_DISMISS.includes(r.bot_status))}
   </article>`;
 }
@@ -329,7 +338,7 @@ document.addEventListener("input", (ev) => {
   const row = ty === "q" ? data.questions.find((r) => String(r.id) === id) : data.messages.find((r) => String(r.id) === id);
   drafts[key] = { t: ta.value, b: (ty === "q" ? row?.draft_answer : row?.draft_message) ?? "" }; saveDrafts();
   const cnt = document.querySelector(`[data-cnt="${key}"] span:last-child`);
-  if (cnt) { const greet = !!ta.dataset.max; const room = greet ? Number(ta.dataset.max) - 45 : 2000; cnt.textContent = `${ta.value.length}/${room}`; cnt.className = ta.value.length > room ? "over" : ""; }
+  if (cnt) { const room = Number(ta.dataset.room) || 0; cnt.textContent = `${ta.value.length}/${room}`; cnt.className = ta.value.length > room ? "over" : ""; }
   if (armed === key) { armed = null; }
 });
 
