@@ -54,8 +54,9 @@ header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px 
 .ico{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer}
 .ico svg{width:20px;height:20px}
 .spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
-.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:10px;background:var(--bg);padding:4px;border-radius:12px}
-.tab{min-height:42px;padding:0 4px;border:0;border-radius:9px;background:none;font-weight:600;font-size:14px;white-space:nowrap;cursor:pointer;color:var(--mute)}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:10px;background:var(--bg);padding:4px;border-radius:12px}
+.tab{min-height:48px;padding:3px 2px;border:0;border-radius:9px;background:none;font-weight:600;font-size:13px;line-height:1.15;white-space:nowrap;cursor:pointer;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tab .n{margin-left:0}
 .tab[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
 .n{display:inline-block;min-width:20px;padding:0 5px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;line-height:19px;margin-left:4px}
 .n.z{background:var(--line);color:var(--mute)}
@@ -75,6 +76,7 @@ header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px 
     <button class="tab" role="tab" data-t="q">Perguntas<span class="n z" id="nq">0</span></button>
     <button class="tab" role="tab" data-t="m">Mensagens<span class="n z" id="nm">0</span></button>
     <button class="tab" role="tab" data-t="s">Enviadas<span class="n z" id="ns">0</span></button>
+    <button class="tab" role="tab" data-t="a">Anúncios</button>
   </div>
   <div class="chips" id="chips"></div>
 </header>
@@ -116,6 +118,40 @@ textarea{width:100%;min-height:120px;resize:vertical;padding:11px 12px;border:1p
 #toast.bad{background:var(--bad);color:#fff}
 </style>
 <main id="list"></main>
+
+<style>
+.find{width:100%;margin:0 0 10px;font-size:15px}
+.srch{display:grid;gap:4px}
+.srch .in{min-height:48px}
+.pz{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute);min-height:40px;cursor:pointer}
+.pz input{width:20px;height:20px;margin:0}
+.ctx{background:var(--acc2);border-radius:14px;padding:10px 12px;font-size:14px;display:grid;gap:8px}
+.ctx .row{display:flex;gap:8px}
+.ctx .row .btn{flex:1;min-height:42px;font-size:14px;padding:0 10px}
+#adRes{display:grid;gap:12px}
+.grp{display:grid;gap:10px}
+.sh{display:flex;align-items:center;gap:8px;padding:10px 2px 0;border-top:3px solid var(--c);font-size:15px}
+.sh b{overflow-wrap:anywhere}
+.sh .tot{margin-left:auto;color:var(--mute);font-size:13px;white-space:nowrap}
+.adt{font-weight:600;line-height:1.3;margin:2px 0 6px;overflow-wrap:anywhere}
+.adm{font-size:13px;color:var(--mute);overflow-wrap:anywhere;margin:2px 0}
+.price{font-size:19px;font-weight:700;margin:6px 0 10px}
+.paused{background:var(--warnbg);color:var(--warn)}
+.adacts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.adacts .ins{grid-column:1/-1}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit}
+.adinfo{text-align:center;color:var(--mute);font-size:14px;padding:6px 8px}
+.foot{text-align:center;color:var(--mute);font-size:13px;margin:4px 0 0}
+</style>
+<main id="ads" hidden>
+  <div id="adCtx"></div>
+  <div class="srch">
+    <input class="in" id="adQ" type="search" inputmode="search" enterkeyhint="search" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Código, SKU ou palavras do título" aria-label="Buscar anúncio">
+    <label class="pz"><input type="checkbox" id="adPaused"> Incluir pausados</label>
+  </div>
+  <div id="adRes"></div>
+  <p class="foot" id="adFoot"></p>
+</main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -197,6 +233,7 @@ async function load(manual) {
     $("#login").hidden = true; $("#app").hidden = false;
     $("#upd").textContent = `Atualizado ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
     render();
+    if (tab === "a") renderAds();
   } catch (e) {
     if (e.message !== "unauthorized") { $("#upd").textContent = "Sem conexão — tentando de novo"; if (manual) toast(e.message, true); }
   } finally { loading = false; $("#refresh").classList.remove("spin"); }
@@ -215,6 +252,8 @@ function render() {
   document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", b.dataset.t === tab));
   const pend = data.questions.length + data.messages.length;
   document.title = pend ? `(${pend}) Atendimento ML` : "Atendimento ML";
+  $("#list").hidden = tab === "a"; $("#ads").hidden = tab !== "a";
+  if (tab === "a") { $("#chips").innerHTML = adChips(); return; }
   const rows = sets[tab];
   $("#chips").innerHTML = [`<button class="chip" data-a="all" aria-pressed="${acct === "all"}">Todas · ${rows.length}</button>`,
     ...data.accounts.map((a) => { const c = rows.filter((r) => Number(r.seller_id) === Number(a.user_id)).length; const [s] = ACCTS[a.nickname] || [a.nickname];
@@ -257,6 +296,7 @@ function qCard(r) {
     ${r.status === "needs_human" && r.escalation_reason ? `<p class="note">${esc(r.escalation_reason)}</p>` : ""}
     ${r.error ? `<p class="note e">${esc(r.error)}</p>` : ""}
     ${r.status === "scheduled" && r.send_after ? `<p class="note">Sai sozinha às ${esc(hhmm(r.send_after))}.</p>` : ""}
+    <button class="btn find" data-do="find" data-k="${key}">🔍 Buscar anúncio</button>
     <textarea data-k="${key}" data-room="${room}" placeholder="Escreva a resposta…" ${can ? "" : "disabled"}>${esc(text)}</textarea>
     ${counter(key, text, room, false)}
     ${actions(key, can, can, r.status === "scheduled" ? `<button class="btn ghost" data-do="cancel" data-k="${key}">Segurar</button>` : "")}
@@ -295,6 +335,203 @@ function sCard(r) {
   </article>`;
 }
 
+// ---------- Aba "Anúncios": busca nas 5 lojas (só leitura) ----------
+// Ordem das lojas nos chips e nos grupos.
+const ORDER = ["AVALON PARTS", "ORTEGAINJECAO", "ATACADAOINJECAO", "LOJAORTEGAVIRTUAL", "ALEPECAS"];
+const ML_MAX = 2000;
+let adAcct = "all", adCtx = null, adRes = null, adErr = "", adLoading = false, adSeq = 0, adTimer = null, adUpdated = null;
+// Posição do cursor no rascunho de cada pergunta, para inserir o link no lugar certo.
+const caret = {};
+
+// Link limpo: só o endereço do anúncio, sem nada depois de "?" ou "#".
+const cleanLink = (u) => { const s = String(u || "").split(/[?#]/)[0]; return /^https:\/\/([a-z0-9-]+\.)*mercadolivre\.com\.br\//i.test(s) ? s : ""; };
+const money = (v) => (v == null || v === "" ? "" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
+const accts = () => {
+  const list = data?.accounts?.length ? data.accounts : (adRes?.groups || []).map((g) => ({ user_id: g.seller_id, nickname: g.nickname }));
+  return [...list].sort((a, b) => (ORDER.indexOf(a.nickname) + 99) % 99 - (ORDER.indexOf(b.nickname) + 99) % 99);
+};
+const sigla = (nickname) => (ACCTS[nickname] || [String(nickname || "").slice(0, 4)])[0];
+const color = (nickname) => (ACCTS[nickname] || [0, "#5d6170"])[1];
+
+// Primeiro código de peça da pergunta: número de 8 a 13 dígitos (com ou sem espaço, ponto ou hífen, sem formato de
+// telefone) ou código com letras e ao menos 2 dígitos ("36GTE3F", "22448-JA00C"). Chassi e anúncio MLB ficam fora.
+function partCode(text) {
+  const t = String(text || "").replace(/https?:\/\/\S+/gi, " ").replace(/MLB-?\d+/gi, " ");
+  const found = [];
+  for (const m of t.matchAll(/\d(?:[\s.-]?\d){7,}/g)) {
+    // "2011 2012" são anos, não código.
+    if (/^(?:(?:19|20)\d\d[\s.-]?)+$/.test(m[0])) continue;
+    const d = m[0].replace(/\D/g, "");
+    if (d.length <= 13 && !/^(?:55)?[1-9][1-9](?:[2-5]\d{7}|9\d{8})$/.test(d)) found.push([m.index, d]);
+  }
+  for (const m of t.matchAll(/[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*/g)) {
+    const c = m[0].toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (c.length >= 5 && c.length <= 16 && /[A-Z]/.test(c) && (c.match(/\d/g) || []).length >= 2) found.push([m.index, c]);
+  }
+  found.sort((a, b) => a[0] - b[0]);
+  return found[0]?.[1] || "";
+}
+
+function adChips() {
+  const totals = {};
+  for (const g of adRes?.groups || []) totals[g.seller_id] = g.total;
+  const all = adRes && adAcct === "all" ? ` · ${Object.values(totals).reduce((a, b) => a + b, 0)}` : "";
+  return [`<button class="chip" data-aa="all" aria-pressed="${adAcct === "all"}">Todas${all}</button>`,
+    ...accts().map((a) => { const n = totals[a.user_id]; return `<button class="chip" data-aa="${esc(a.user_id)}" aria-pressed="${adAcct === String(a.user_id)}">${esc(sigla(a.nickname))}${n != null ? ` · ${n}` : ""}</button>`; })].join("");
+}
+
+function whenData(iso) {
+  if (!iso) return "";
+  const d = new Date(iso); const time = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  return d.toDateString() === new Date().toDateString() ? `Dados de hoje às ${time}` : `Dados de ${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} às ${time}`;
+}
+
+function adCard(it, g) {
+  const link = cleanLink(it.link);
+  const other = adCtx && String(g.seller_id) !== adCtx.seller_id;
+  const cods = (it.codigos || []).filter(Boolean);
+  const canInsert = adCtx && !other && link && ctxRow();
+  return `<article class="card">
+    <div class="meta">${it.status !== "active" ? `<span class="st paused">Pausado</span>` : ""}<span>${esc(it.item_id)}</span>${it.vendas_30d ? `<span>· ${esc(it.vendas_30d)} vendas em 30 dias</span>` : ""}</div>
+    <div class="adt">${esc(it.titulo)}</div>
+    ${it.sku ? `<div class="adm">SKU: ${esc(it.sku)}</div>` : ""}
+    ${cods.length ? `<div class="adm">Códigos: ${esc(cods.slice(0, 8).join(", "))}${cods.length > 8 ? ` +${cods.length - 8}` : ""}</div>` : ""}
+    <div class="price">${esc(money(it.preco))}<span class="adm" style="font-weight:400"> · Estoque: ${esc(it.estoque ?? "?")}</span></div>
+    ${other ? `<p class="note">Anúncio de outra loja — não enviar ao comprador</p>` : ""}
+    <div class="adacts">
+      <button class="btn" data-do="copy" data-link="${esc(link)}" data-s="${esc(g.seller_id)}" ${link ? "" : "disabled"}>Copiar link</button>
+      ${link ? `<a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Abrir no ML</a>` : `<button class="btn" disabled>Abrir no ML</button>`}
+      ${adCtx ? `<button class="btn pri ins" data-do="insert" data-link="${esc(link)}" data-s="${esc(g.seller_id)}" ${canInsert ? "" : "disabled"}>Inserir na resposta</button>` : ""}
+    </div>
+  </article>`;
+}
+
+// Pergunta que abriu a busca (só enquanto ela continuar na lista e puder ser enviada).
+function ctxRow() {
+  if (!adCtx || !data) return null;
+  const row = data.questions.find((r) => `q:${r.id}` === adCtx.key);
+  return row && Q_SEND.includes(row.status) ? row : null;
+}
+
+function renderAds() {
+  if (tab === "a") $("#chips").innerHTML = adChips();
+  const row = adCtx && data ? data.questions.find((r) => `q:${r.id}` === adCtx.key) : null;
+  $("#adCtx").innerHTML = adCtx ? `<div class="ctx">
+      <div>Buscando para a pergunta de <b>${esc(adCtx.buyer || "Comprador")}</b> na loja ${tag(adCtx.seller_id)}. Só anúncios dessa loja podem entrar na resposta.</div>
+      ${row ? "" : `<div><b>Essa pergunta não está mais na lista.</b></div>`}
+      <div class="row"><button class="btn" data-do="back">Voltar para a pergunta</button><button class="btn ghost" data-do="noctx">Só consultar</button></div>
+    </div>` : "";
+  const q = $("#adQ").value.trim();
+  let html = "";
+  if (adErr) html = `<p class="note e">${esc(adErr)}</p>`;
+  else if (q.length < 2) html = `<div class="adinfo">Digite pelo menos 2 letras ou números: código da peça, SKU ou palavras do título.</div>`;
+  else if (adLoading && !adRes) html = `<div class="adinfo">Buscando…</div>`;
+  else if (adRes) {
+    const groups = [...adRes.groups].sort((a, b) => {
+      if (adCtx) { const ca = String(a.seller_id) === adCtx.seller_id, cb = String(b.seller_id) === adCtx.seller_id; if (ca !== cb) return ca ? -1 : 1; }
+      return (ORDER.indexOf(a.nickname) + 99) % 99 - (ORDER.indexOf(b.nickname) + 99) % 99;
+    });
+    const any = groups.some((g) => g.items.length);
+    html = (adLoading ? `<div class="adinfo">Buscando…</div>` : "") + (any ? "" : `<div class="adinfo">Nenhum anúncio encontrado para “${esc(adRes.q)}”.</div>`) +
+      groups.map((g) => `<section class="grp">
+        <div class="sh" style="--c:${color(g.nickname)}"><span class="acct" style="background:${color(g.nickname)}">${esc(g.sigla)}</span><b>${esc(g.nickname)}</b><span class="tot">${g.total} anúncio${g.total === 1 ? "" : "s"}</span></div>
+        ${g.items.length ? g.items.map((it) => adCard(it, g)).join("") : `<div class="adinfo" style="text-align:left">Nada nesta loja.</div>`}
+        ${g.total > g.items.length ? `<div class="adinfo">Mostrando ${g.items.length} de ${g.total}. Refine a busca ou toque na loja acima.</div>` : ""}
+      </section>`).join("");
+  }
+  $("#adRes").innerHTML = html;
+  if (adRes?.updated_at) adUpdated = adRes.updated_at;
+  $("#adFoot").textContent = whenData(adUpdated);
+}
+
+async function adSearch() {
+  clearTimeout(adTimer);
+  const q = $("#adQ").value.replace(/\s+/g, " ").trim();
+  const seq = ++adSeq;
+  if (q.length < 2) { adRes = null; adErr = ""; adLoading = false; renderAds(); return; }
+  adLoading = true; adErr = ""; renderAds();
+  try {
+    const r = await call("item_search", { q, seller_id: adAcct === "all" ? null : Number(adAcct), include_paused: $("#adPaused").checked });
+    if (seq !== adSeq) return;
+    if (!r.ok) throw new Error(r.message || r.error || "Não foi possível buscar.");
+    adRes = r;
+  } catch (e) {
+    if (seq !== adSeq) return;
+    adRes = null; adErr = e.message === "unauthorized" ? "" : e.message;
+  }
+  adLoading = false; renderAds();
+}
+
+function openSearch(key) {
+  const row = data.questions.find((r) => `q:${r.id}` === key); if (!row) return;
+  adCtx = { key, seller_id: String(row.seller_id), buyer: row.buyer_nickname };
+  adAcct = String(row.seller_id); adRes = null; adErr = "";
+  const code = partCode(row.question_text);
+  $("#adQ").value = code;
+  tab = "a"; store.set("mlm_tab", tab); armed = null; render(); window.scrollTo(0, 0);
+  if (code) adSearch(); else { renderAds(); $("#adQ").focus(); }
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch {} ta.remove(); return ok;
+}
+
+async function copyLink(link, seller) {
+  const other = adCtx && String(seller) !== adCtx.seller_id;
+  const ok = await copyText(link);
+  if (!ok) return toast("Não deu para copiar. Toque em Abrir no ML e copie o endereço.", true);
+  other ? toast("Link copiado. Anúncio de outra loja — não enviar ao comprador.", true) : toast("Link copiado.");
+}
+
+function goToQuestion(key) {
+  const [, id] = key.split(":");
+  const row = data.questions.find((r) => String(r.id) === id);
+  tab = "q"; store.set("mlm_tab", tab);
+  if (row && acct !== "all" && acct !== String(row.seller_id)) acct = "all";
+  render();
+  const card = document.querySelector(`[data-key="${key}"]`);
+  if (card) card.scrollIntoView({ block: "center" }); else window.scrollTo(0, 0);
+  return document.querySelector(`textarea[data-k="${key}"]`);
+}
+
+function insertLink(link, seller) {
+  const row = ctxRow();
+  if (!row) return toast("Essa pergunta não está mais aberta para resposta.", true);
+  if (String(seller) !== adCtx.seller_id) return toast("Anúncio de outra loja — não enviar ao comprador.", true);
+  const clean = cleanLink(link); if (!clean) return toast("Link inválido.", true);
+  const key = adCtx.key;
+  const text = draftOf(key, row.draft_answer);
+  const pos = caret[key];
+  let next, at;
+  if (Number.isInteger(pos) && pos >= 0 && pos <= text.length) {
+    const before = text.slice(0, pos), after = text.slice(pos);
+    const a = before && !/\s$/.test(before) ? " " : "", b = after && !/^\s/.test(after) ? " " : "";
+    next = before + a + clean + b + after; at = (before + a + clean).length;
+  } else {
+    const base = text.replace(/\s+$/, "");
+    next = base ? `${base}\n${clean}` : clean; at = next.length;
+  }
+  drafts[key] = { t: next, b: row.draft_answer ?? "" }; saveDrafts();
+  caret[key] = at; adCtx = null;
+  const ta = goToQuestion(key);
+  if (ta) { ta.focus({ preventScroll: true }); try { ta.setSelectionRange(at, at); } catch {} }
+  const room = qRoom(row);
+  const full = next.length + (Q_MAX - room);
+  if (next.length > room) toast(`Com o link, a resposta ficou com ${full} caracteres contando saudação e assinatura. O limite de envio é ${Q_MAX} (o ML aceita até ${ML_MAX}). Encurte antes de enviar.`, true);
+  else toast("Link inserido. Revise e toque em Enviar.");
+}
+
+const keepCaret = (ta) => { if (ta?.tagName === "TEXTAREA" && ta.dataset.k?.startsWith("q:")) caret[ta.dataset.k] = ta.selectionStart; };
+document.addEventListener("focusout", (ev) => keepCaret(ev.target));
+document.addEventListener("selectionchange", () => keepCaret(document.activeElement));
+document.addEventListener("keyup", (ev) => keepCaret(ev.target));
+document.addEventListener("pointerup", (ev) => keepCaret(ev.target));
+$("#adQ").addEventListener("input", () => { clearTimeout(adTimer); adTimer = setTimeout(adSearch, 400); });
+$("#adQ").addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); adSearch(); $("#adQ").blur(); } });
+$("#adPaused").addEventListener("change", () => adSearch());
+
 async function act(kind, key) {
   const [type, id] = key.split(":");
   const row = type === "q" ? data.questions.find((r) => String(r.id) === id) : data.messages.find((r) => String(r.id) === id);
@@ -314,10 +551,19 @@ async function act(kind, key) {
 }
 
 document.addEventListener("click", (ev) => {
-  const t = ev.target.closest("[data-t],[data-a],[data-do]"); if (!t) return;
-  if (t.dataset.t) { tab = t.dataset.t; store.set("mlm_tab", tab); armed = null; render(); window.scrollTo(0, 0); return; }
+  const t = ev.target.closest("[data-t],[data-a],[data-aa],[data-do]"); if (!t) return;
+  if (t.dataset.t) {
+    if (t.dataset.t === "a" && tab !== "a") adCtx = null;
+    tab = t.dataset.t; store.set("mlm_tab", tab); armed = null; render(); if (tab === "a") renderAds(); window.scrollTo(0, 0); return;
+  }
   if (t.dataset.a) { acct = t.dataset.a; render(); return; }
+  if (t.dataset.aa) { adAcct = t.dataset.aa; adRes = null; render(); adSearch(); return; }
   const key = t.dataset.k; const d = t.dataset.do;
+  if (d === "find") { openSearch(key); return; }
+  if (d === "copy") { copyLink(t.dataset.link, t.dataset.s); return; }
+  if (d === "insert") { insertLink(t.dataset.link, t.dataset.s); return; }
+  if (d === "back") { const k = adCtx?.key; adCtx = null; if (k) { const ta = goToQuestion(k); if (ta) ta.focus({ preventScroll: true }); } return; }
+  if (d === "noctx") { adCtx = null; renderAds(); return; }
   if (d === "more") { expanded.has(key) ? expanded.delete(key) : expanded.add(key); render(); return; }
   if (d === "send" || d === "drop") {
     const armKey = d === "drop" ? "drop:" + key : key;
@@ -340,6 +586,7 @@ document.addEventListener("input", (ev) => {
   const cnt = document.querySelector(`[data-cnt="${key}"] span:last-child`);
   if (cnt) { const room = Number(ta.dataset.room) || 0; cnt.textContent = `${ta.value.length}/${room}`; cnt.className = ta.value.length > room ? "over" : ""; }
   if (armed === key) { armed = null; }
+  keepCaret(ta);
 });
 
 $("#loginForm").addEventListener("submit", (ev) => {
