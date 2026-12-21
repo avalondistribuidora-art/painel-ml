@@ -121,6 +121,13 @@ textarea{width:100%;min-height:120px;resize:vertical;padding:11px 12px;border:1p
 
 <style>
 .find{width:100%;margin:0 0 10px;font-size:15px}
+.optsbtn{width:100%;margin:8px 0 0;font-size:14px;color:var(--mute)}
+.opts{margin:10px 0 0;padding:12px;border:1px solid var(--line);border-radius:12px;display:grid;gap:8px}
+.opts .oh{margin:0;font-size:14px;color:var(--mute)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;cursor:pointer}
+.chk input{width:22px;height:22px;margin:0}
+.btn.warn{color:var(--bad);border-color:var(--bad)}
+.btn.warn.arm{background:var(--bad);color:#fff}
 .srch{display:grid;gap:4px}
 .srch .in{min-height:48px}
 .pz{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute);min-height:40px;cursor:pointer}
@@ -300,7 +307,36 @@ function qCard(r) {
     <textarea data-k="${key}" data-room="${room}" placeholder="Escreva a resposta…" ${can ? "" : "disabled"}>${esc(text)}</textarea>
     ${counter(key, text, room, false)}
     ${actions(key, can, can, r.status === "scheduled" ? `<button class="btn ghost" data-do="cancel" data-k="${key}">Segurar</button>` : "")}
+    ${can ? moreOpts(key, r) : ""}
   </article>`;
+}
+
+// Mesmas opções do Mercado Livre: bloquear quem perguntou (escolhendo para o quê) e excluir a pergunta.
+const opts = new Set(); const blockSel = {};
+function moreOpts(key, r) {
+  if (!opts.has(key)) return `<button class="btn ghost optsbtn" data-do="opts" data-k="${key}">Bloquear comprador ou excluir pergunta ▾</button>`;
+  const s = blockSel[key] || {}; const b = busy.has(key); const delArmed = armed === "del:" + key;
+  return `<div class="opts">
+    <p class="oh">Bloquear ${esc(r.buyer_nickname || "o comprador")} na ${esc(nick(r.seller_id))} para:</p>
+    <label class="chk"><input type="checkbox" data-bs="q" data-k="${key}" ${s.q ? "checked" : ""}> fazer perguntas</label>
+    <label class="chk"><input type="checkbox" data-bs="p" data-k="${key}" ${s.p ? "checked" : ""}> comprar</label>
+    <button class="btn warn" data-do="block" data-k="${key}" ${b ? "disabled" : ""}>Bloquear comprador</button>
+    <button class="btn warn${delArmed ? " arm" : ""}" data-do="del" data-k="${key}" ${b ? "disabled" : ""}>${delArmed ? "Toque de novo: excluir no Mercado Livre" : "Excluir pergunta"}</button>
+    <button class="btn ghost" data-do="opts" data-k="${key}">Fechar</button>
+  </div>`;
+}
+
+async function blockBuyer(key) {
+  const s = blockSel[key] || {};
+  if (!s.q && !s.p) return toast("Marque para o que bloquear: fazer perguntas, comprar ou os dois.", true);
+  const id = key.split(":")[1];
+  busy.add(key); render();
+  try {
+    const r = await call("q_block", { id, questions: !!s.q, purchases: !!s.p });
+    toast(r.message || (r.ok ? "Comprador bloqueado." : "Não foi possível bloquear."), !r.ok);
+    if (r.ok) { delete blockSel[key]; }
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message, true); }
+  busy.delete(key); render();
 }
 
 function bubbles(list) {
@@ -537,13 +573,13 @@ async function act(kind, key) {
   const row = type === "q" ? data.questions.find((r) => String(r.id) === id) : data.messages.find((r) => String(r.id) === id);
   const text = draftOf(key, type === "q" ? row?.draft_answer : row?.draft_message).trim();
   if (kind === "send" && !text) return toast("A resposta está vazia.", true);
-  const action = { q: { send: "q_send", drop: "q_discard", cancel: "q_cancel" }, m: { send: "m_send", drop: "m_dismiss" } }[type][kind];
+  const action = { q: { send: "q_send", drop: "q_discard", cancel: "q_cancel", del: "q_delete" }, m: { send: "m_send", drop: "m_dismiss" } }[type][kind];
   busy.add(key); armed = null; render();
   try {
     const r = await call(action, { id, text });
     if (r.ok) {
-      toast(r.message || (kind === "send" ? "Enviada." : kind === "cancel" ? "Envio automático cancelado." : "Descartada."));
-      delete drafts[key]; saveDrafts();
+      toast(r.message || (kind === "send" ? "Enviada." : kind === "cancel" ? "Envio automático cancelado." : kind === "del" ? "Pergunta excluída." : "Descartada."));
+      delete drafts[key]; saveDrafts(); opts.delete(key);
     } else toast(r.message || r.error || "Não foi possível concluir.", true);
   } catch (e) { if (e.message !== "unauthorized") toast(e.message, true); }
   busy.delete(key);
@@ -576,6 +612,21 @@ document.addEventListener("click", (ev) => {
     clearTimeout(armTimer); act(d, key); return;
   }
   if (d === "cancel") act("cancel", key);
+  if (d === "opts") { opts.has(key) ? opts.delete(key) : opts.add(key); if (armed === "del:" + key) armed = null; render(); return; }
+  if (d === "block") { blockBuyer(key); return; }
+  if (d === "del") {
+    if (armed !== "del:" + key) {
+      armed = "del:" + key; render();
+      clearTimeout(armTimer); armTimer = setTimeout(() => { armed = null; render(); }, 4000);
+      return;
+    }
+    clearTimeout(armTimer); act("del", key);
+  }
+});
+
+document.addEventListener("change", (ev) => {
+  const box = ev.target; if (!box.dataset?.bs) return;
+  const key = box.dataset.k; blockSel[key] = { ...(blockSel[key] || {}), [box.dataset.bs]: box.checked };
 });
 
 document.addEventListener("input", (ev) => {
@@ -596,7 +647,7 @@ $("#loginForm").addEventListener("submit", (ev) => {
 $("#refresh").addEventListener("click", () => load(true));
 $("#logout").addEventListener("click", () => showLogin(""));
 
-const typing = () => document.activeElement?.tagName === "TEXTAREA" || armed || busy.size;
+const typing = () => document.activeElement?.tagName === "TEXTAREA" || armed || busy.size || opts.size;
 setInterval(() => { if (document.visibilityState === "visible" && !typing()) load(); }, 60000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !typing()) load(); });
 
