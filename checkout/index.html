@@ -27,6 +27,9 @@ h1{font-size:22px;margin:0 0 12px}h2{font-size:17px;margin:28px 0 8px}
 .fraca{color:var(--fraca);font-size:14px}
 .login{max-width:360px;margin:10vh auto;padding:16px}
 form.col{display:grid;gap:12px}label{display:grid;gap:4px;font-size:14px;color:var(--fraca)}
+.senha{position:relative}.senha input{padding-right:52px}.senha input::-ms-reveal{display:none}
+.senha button{position:absolute;right:0;bottom:0;width:44px;height:44px;padding:10px;border:0;background:none;color:var(--fraca)}
+.senha svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.senha [aria-pressed=true] .risco{display:none}
 .erro{color:var(--alerta);font-weight:600;margin:0}
 .hoje{display:block;width:100%;text-align:left;padding:16px;background:var(--sup)}
 .hoje b{font-size:44px;line-height:1.1;display:block;font-variant-numeric:tabular-nums}
@@ -75,7 +78,8 @@ nav{order:3;flex:1 0 100%;gap:0}nav button{padding:8px 5px;font-size:14px;flex:1
   <form class="col" id="fLogin">
     <label>Usuário<input name="login" autocomplete="username" autocapitalize="none" required maxlength="30"></label>
     <label id="lCodigo" hidden>Código de acesso<input name="codigo" autocomplete="one-time-code" maxlength="20"></label>
-    <label><span id="tSenha">Senha</span><input name="senha" type="password" autocomplete="current-password" required maxlength="72"></label>
+    <div class="senha"><label><span id="tSenha">Senha</span><input name="senha" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required maxlength="72"></label>
+      <button type="button" id="bOlho" aria-label="Mostrar senha" title="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="risco" d="M4 20 20 4"/></svg></button></div>
     <p class="erro" id="eLogin" role="alert" hidden></p>
     <button class="p">Entrar</button>
     <button type="button" id="bPrimeiro">Primeiro acesso ou senha nova</button>
@@ -174,6 +178,11 @@ async function api(acao, dados = {}) {
 function erro(id, msg) { $(id).textContent = msg ?? ""; $(id).hidden = !msg; }
 function sairLocal() { token = null; localStorage.removeItem(CHAVE); if ($("detalhe").open) $("detalhe").close(); $("app").hidden = true; $("login").hidden = false; }
 
+function verSenha(sim) {
+  $("fLogin").senha.type = sim ? "text" : "password"; const b = $("bOlho");
+  b.setAttribute("aria-pressed", sim); b.title = sim ? "Esconder senha" : "Mostrar senha";
+}
+$("bOlho").onclick = () => verSenha($("fLogin").senha.type === "password");
 let primeiro = false;
 $("bPrimeiro").onclick = () => {
   primeiro = !primeiro; const f = $("fLogin");
@@ -186,7 +195,7 @@ $("fLogin").onsubmit = async (e) => {
   e.preventDefault(); const f = e.target; erro("eLogin");
   try {
     const r = await api("entrar", { login: f.login.value, senha: f.senha.value, ...(primeiro ? { codigo: f.codigo.value } : {}) });
-    token = r.token; localStorage.setItem(CHAVE, token); f.reset(); if (primeiro) $("bPrimeiro").click(); await iniciar();
+    token = r.token; localStorage.setItem(CHAVE, token); f.reset(); verSenha(false); if (primeiro) $("bPrimeiro").click(); await iniciar();
   } catch (x) { erro("eLogin", x.message); }
 };
 $("bSair").onclick = async () => { await api("sair").catch(() => {}); sairLocal(); };
