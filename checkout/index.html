@@ -68,7 +68,6 @@ ol{list-style:none;margin:0;padding:0}ol li{padding:7px 0;border-top:1px solid v
 .linha{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.linha>label{flex:1;min-width:200px}
 .recado{padding:16px;border:2px solid var(--linha);border-radius:6px;background:var(--sup);font-size:20px;font-weight:600;margin:12px 0;min-height:64px}
 .recado.ok{border-color:var(--ok);color:var(--ok)}.recado.ruim{border-color:var(--alerta);background:var(--alerta-f);color:var(--alerta)}
-.imp button[aria-pressed=true]{background:var(--acao);color:var(--acao-tinta);border-color:var(--acao);font-weight:600}
 .peca{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px;border-top:1px solid var(--linha);font-size:18px}
 .peca b{font-size:28px;font-variant-numeric:tabular-nums;white-space:nowrap}.peca.feita{color:var(--ok)}
 .sep label{display:flex;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid var(--linha);font-size:16px;color:var(--tinta);cursor:pointer}
@@ -134,8 +133,7 @@ nav{order:3;flex:1 0 100%;gap:0}nav button{padding:8px 5px;font-size:14px;flex:1
     <section id="conferencia" hidden>
       <h1>Conferência</h1>
       <p class="erro" id="semAgente" hidden>⚠ O PC das impressoras está desligado. As etiquetas ficam na fila até ele ligar.</p>
-      <div class="linha imp" role="group" aria-label="Impressora"><span>Impressora</span><button data-imp="1">1</button><button data-imp="2">2</button></div>
-      <form id="fBipe" class="linha" style="margin-top:12px">
+      <form id="fBipe" class="linha">
         <label>Bipe a peça ou a caixa (CX01)<input class="bipe" name="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60"></label>
         <button class="p">OK</button><button type="button" id="bCamera" hidden>Câmera</button>
       </form>
@@ -285,7 +283,7 @@ function evento(e) {
     case "envio_ml": return `Mercado Livre: ${ENVIO[`${d.status}/${d.substatus}`] ?? ENVIO[d.status] ?? [d.status, d.substatus].filter(Boolean).join(" / ")}`;
     case "bipagem": return `Bipou ${e.sku}`;
     case "erro_bipagem": return `Erro de bipagem: ${e.sku}`;
-    default: return { separado: "Separado", separacao_desfeita: "Separação desfeita", conferido: "Conferido", impresso: `Impresso na ${d.impressora}`, reimpressao: "Pediu reimpressão", erro_impressao: `Falha na impressão: ${d.erro}` }[e.tipo] ?? e.tipo;
+    default: return { separado: "Separado", separacao_desfeita: "Separação desfeita", conferido: "Conferido", impresso: "Impresso", reimpressao: "Pediu reimpressão", erro_impressao: `Falha na impressão: ${d.erro}` }[e.tipo] ?? e.tipo;
   }
 }
 async function abrir(id) {
@@ -335,7 +333,9 @@ $("bImprimirLista").onclick = () => window.print();
 $("listaSep").onchange = (e) => { const c = e.target.closest("[data-sku]"); if (c) separacao("separar", { sku: c.dataset.sku, desfazer: !c.checked }); };
 
 // Conferência
-let impressora = Number(localStorage.getItem("checkout_impressora")) || null, aberto = null, fila = Promise.resolve(), som;
+// Uma Zebra só. O servidor e o agente aceitam 1 e 2, se um dia entrar a segunda.
+const impressora = 1;
+let aberto = null, fila = Promise.resolve(), som;
 const campo = $("fBipe").codigo;
 function apito(bom) {
   try {
@@ -345,30 +345,27 @@ function apito(bom) {
   if (!bom) navigator.vibrate?.([200, 80, 200]);
 }
 function recado(msg, tipo) { $("recado").textContent = msg; $("recado").className = `recado ${tipo ?? ""}`; if (tipo) apito(tipo === "ok"); }
-function mostrarImp() { document.querySelectorAll("[data-imp]").forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.imp) === impressora)); }
-document.querySelectorAll("[data-imp]").forEach((b) => b.onclick = () => { impressora = Number(b.dataset.imp); localStorage.setItem("checkout_impressora", impressora); mostrarImp(); campo.focus(); });
 function mostrarAberto() {
   $("aberto").innerHTML = aberto ? `<h2>${esc(aberto.caixa ?? "")} · Pedido ${esc(aberto.numero)} · ${esc(aberto.conta)}</h2><div class="rola">${aberto.itens.map((i) => `<div class="peca${i.bipado >= i.precisa ? " feita" : ""}"><span><span class="sku">${esc(i.sku)}</span><br><span class="fraca">${esc(i.descricao)}</span></span><b>${i.bipado}/${i.precisa}</b></div>`).join("")}</div>
   <div class="linha" style="margin-top:8px">${aberto.completo ? `<button class="p" data-concluir>Tentar imprimir de novo</button>` : ""}<button data-soltar>Deixar para depois</button></div>` : "";
 }
-async function abrirConferencia() { mostrarImp(); mostrarAberto(); $("bCamera").hidden = !("BarcodeDetector" in window && navigator.mediaDevices); campo.focus(); await verFila(); }
+async function abrirConferencia() { mostrarAberto(); $("bCamera").hidden = !("BarcodeDetector" in window && navigator.mediaDevices); campo.focus(); await verFila(); }
 async function verFila() {
   let r; try { r = await api("fila"); } catch { return; }
   $("semAgente").hidden = r.agente_ligado;
   $("faltam").textContent = `Faltam ${r.faltam.pedidos} pedidos (${r.faltam.hoje} com envio até hoje, ${r.faltam.caixa} de caixa).`;
   const S = { pendente: "Na fila", imprimindo: "Imprimindo", impresso: "Impresso", erro: "Falhou" };
-  $("trabalhos").innerHTML = r.trabalhos.length ? `<div class="rola">${r.trabalhos.map((t) => `<div class="peca" style="font-size:16px"><span>Pedido ${esc(t.numero)} · impressora ${t.impressora}<br><span class="${t.status === "erro" ? "erro" : "fraca"}">${t.status === "erro" ? "⚠ " : ""}${S[t.status]}${t.erro ? `: ${esc(t.erro)}` : ""}</span></span>${t.status === "erro" || t.status === "impresso" ? `<button data-reimprimir="${t.pedido_id}">Reimprimir</button>` : ""}</div>`).join("")}</div>` : `<p class="fraca">Nenhuma ainda.</p>`;
+  $("trabalhos").innerHTML = r.trabalhos.length ? `<div class="rola">${r.trabalhos.map((t) => `<div class="peca" style="font-size:16px"><span>Pedido ${esc(t.numero)}<br><span class="${t.status === "erro" ? "erro" : "fraca"}">${t.status === "erro" ? "⚠ " : ""}${S[t.status]}${t.erro ? `: ${esc(t.erro)}` : ""}</span></span>${t.status === "erro" || t.status === "impresso" ? `<button data-reimprimir="${t.pedido_id}">Reimprimir</button>` : ""}</div>`).join("")}</div>` : `<p class="fraca">Nenhuma ainda.</p>`;
 }
 function resultado(r) {
   if (r.id) aberto = r;
-  if (r.ok) { aberto = null; recado(`Pedido ${r.numero} conferido. Imprimindo na ${impressora}.`, "ok"); }
+  if (r.ok) { aberto = null; recado(`Pedido ${r.numero} conferido. Imprimindo.`, "ok"); }
   else if (r.erro) { if (r.fechar) aberto = null; recado(r.erro, "ruim"); }
   else if (aberto) recado(aberto.itens.some((i) => i.bipado) ? "Certo. Continue bipando." : `${aberto.caixa}: coloque as peças do pedido ${aberto.numero}.`, "ok");
   mostrarAberto(); verFila();
 }
 async function bipar(codigo) {
   codigo = codigo.trim().toUpperCase(); if (!codigo) return;
-  if (!impressora) return recado("Escolha a impressora 1 ou 2 antes de bipar.", "ruim");
   recado(`${codigo}…`);
   try {
     if (/^CX\d{2,3}$/.test(codigo)) {
@@ -386,8 +383,7 @@ $("aberto").onclick = (e) => {
   campo.focus();
 };
 async function reimprimir(id) {
-  if (!impressora) return recado("Escolha a impressora 1 ou 2 antes de reimprimir.", "ruim");
-  try { const r = await api("reimprimir", { id, impressora }); recado(r.erro ?? `Reimprimindo na ${impressora}.`, r.erro ? "ruim" : "ok"); verFila(); } catch (x) { recado(x.message, "ruim"); }
+  try { const r = await api("reimprimir", { id, impressora }); recado(r.erro ?? "Reimprimindo.", r.erro ? "ruim" : "ok"); verFila(); } catch (x) { recado(x.message, "ruim"); }
 }
 $("trabalhos").onclick = (e) => { const b = e.target.closest("[data-reimprimir]"); if (b) reimprimir(Number(b.dataset.reimprimir)); };
 
