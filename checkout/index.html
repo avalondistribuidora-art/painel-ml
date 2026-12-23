@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Checkout de pedidos</title>
+<style>
+:root{color-scheme:light dark;--fundo:#f4f5f3;--sup:#fff;--tinta:#1b1d1a;--fraca:#5d635b;--linha:#dcdfd8;--acao:#1f5f8b;--acao-tinta:#fff;--alerta:#a83210;--alerta-f:#fdeee8;--ok:#23693c}
+@media(prefers-color-scheme:dark){:root{--fundo:#141614;--sup:#1e211e;--tinta:#eceee9;--fraca:#a3aaa0;--linha:#363b35;--acao:#7db9e2;--acao-tinta:#0d1a24;--alerta:#ff9d7d;--alerta-f:#3a2119;--ok:#7fcf99}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:16px/1.45 system-ui,"Segoe UI",sans-serif}
+button,input,select{font:inherit;color:inherit;min-height:44px;border:1px solid var(--linha);border-radius:6px;background:var(--sup);padding:8px 12px}
+input,select{width:100%}
+button{cursor:pointer}
+button.p{background:var(--acao);color:var(--acao-tinta);border-color:var(--acao);font-weight:600}
+:focus-visible{outline:3px solid var(--acao);outline-offset:2px}
+header{background:var(--sup);border-bottom:1px solid var(--linha);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px 16px}
+header strong{font-size:18px}
+nav{display:flex;gap:4px;flex:1;overflow-x:auto}
+nav button{border-color:transparent;background:none}
+nav button[aria-current=page]{border-bottom:3px solid var(--acao);border-radius:6px 6px 0 0;font-weight:600}
+main{max-width:1200px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:0 0 12px}h2{font-size:17px;margin:28px 0 8px}
+.fraca{color:var(--fraca);font-size:14px}
+.login{max-width:360px;margin:10vh auto;padding:16px}
+form.col{display:grid;gap:12px}label{display:grid;gap:4px;font-size:14px;color:var(--fraca)}
+.erro{color:var(--alerta);font-weight:600;margin:0}
+.hoje{display:block;width:100%;text-align:left;padding:16px;background:var(--sup)}
+.hoje b{font-size:44px;line-height:1.1;display:block;font-variant-numeric:tabular-nums}
+.hoje.tem{background:var(--alerta-f);border-color:var(--alerta)}.hoje.tem b{color:var(--alerta)}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
+.num{text-align:left;padding:12px}.num b{display:block;font-size:28px;line-height:1.15;font-variant-numeric:tabular-nums}
+.num span{font-size:14px;color:var(--fraca)}.num.tem b{color:var(--alerta)}
+.rola{overflow-x:auto;background:var(--sup);border:1px solid var(--linha);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 12px;text-align:left;border-top:1px solid var(--linha);vertical-align:top}
+thead th{border-top:0;color:var(--fraca);font-weight:500;font-size:14px;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td button{padding:4px 8px;font-weight:600;color:var(--acao)}
+.sku{font-family:ui-monospace,Consolas,monospace;font-size:14px;white-space:nowrap}
+.filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px;align-items:end}
+.filtros .larga{grid-column:1/-1}
+.paginas{display:flex;gap:8px;align-items:center;margin-top:12px}
+dialog{border:1px solid var(--linha);border-radius:8px;background:var(--sup);color:var(--tinta);width:min(680px,calc(100vw - 24px));max-height:90vh;padding:16px}
+dialog::backdrop{background:#0008}
+.topo{display:flex;justify-content:space-between;gap:12px;align-items:start}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:12px 0}dt{color:var(--fraca)}dd{margin:0;overflow-wrap:anywhere}
+ol{list-style:none;margin:0;padding:0}ol li{padding:7px 0;border-top:1px solid var(--linha)}
+.bipe{font-size:22px;min-height:60px;font-family:ui-monospace,Consolas,monospace;border:2px solid var(--acao)}
+.linha{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.linha>label{flex:1;min-width:200px}
+.recado{padding:16px;border:2px solid var(--linha);border-radius:6px;background:var(--sup);font-size:20px;font-weight:600;margin:12px 0;min-height:64px}
+.recado.ok{border-color:var(--ok);color:var(--ok)}.recado.ruim{border-color:var(--alerta);background:var(--alerta-f);color:var(--alerta)}
+.imp button[aria-pressed=true]{background:var(--acao);color:var(--acao-tinta);border-color:var(--acao);font-weight:600}
+.peca{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px;border-top:1px solid var(--linha);font-size:18px}
+.peca b{font-size:28px;font-variant-numeric:tabular-nums;white-space:nowrap}.peca.feita{color:var(--ok)}
+.sep label{display:flex;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid var(--linha);font-size:16px;color:var(--tinta);cursor:pointer}
+.sep input{width:26px;height:26px;min-height:0;flex:none}.sep b{font-size:22px;min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
+.sep .feita{color:var(--fraca);text-decoration:line-through}
+video{width:100%;max-height:45vh;object-fit:cover;border-radius:6px;background:#000;margin-top:8px}
+@media print{header,.filtros,#aviso,.nao-imprime{display:none!important}body{background:#fff;color:#000}.sep label{break-inside:avoid;padding:4px 0}h2{break-after:avoid}}
+@media(max-width:700px){
+nav{order:3;flex:1 0 100%;gap:0}nav button{padding:8px 5px;font-size:14px;flex:1 0 auto}header>strong{flex:1}
+ .lista thead{display:none}.lista tr{display:grid;grid-template-columns:1fr 1fr;padding:10px 12px;gap:4px 12px;border-top:1px solid var(--linha)}
+ .lista td{border:0;padding:0}.lista td[data-r]::before{content:attr(data-r);display:block;font-size:12px;color:var(--fraca)}
+ .lista td.cheia{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<section id="login" class="login" hidden>
+  <h1>Checkout de pedidos</h1>
+  <form class="col" id="fLogin">
+    <label>Usuário<input name="login" autocomplete="username" autocapitalize="none" required maxlength="30"></label>
+    <label id="lCodigo" hidden>Código de acesso<input name="codigo" autocomplete="one-time-code" maxlength="20"></label>
+    <label><span id="tSenha">Senha</span><input name="senha" type="password" autocomplete="current-password" required maxlength="72"></label>
+    <p class="erro" id="eLogin" role="alert" hidden></p>
+    <button class="p">Entrar</button>
+    <button type="button" id="bPrimeiro">Primeiro acesso ou senha nova</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header>
+    <strong>Checkout</strong>
+    <nav><button data-tela="painel">Painel</button><button data-tela="separacao">Separação</button><button data-tela="conferencia">Conferência</button><button data-tela="pedidos">Pedidos</button><button data-tela="acessos" id="nAcessos" hidden>Acessos</button></nav>
+    <span id="quem" class="fraca"></span><button id="bSair">Sair</button>
+  </header>
+  <main>
+    <p class="erro" id="aviso" role="alert" hidden></p>
+    <section id="painel"></section>
+    <section id="pedidos" hidden>
+      <h1>Pedidos</h1>
+      <form class="filtros" id="fFiltros">
+        <label class="larga">Buscar por nº do pedido, NF, rastreio, SKU ou cliente<input name="busca" type="search" maxlength="80"></label>
+        <label>Conta<select name="conta"></select></label>
+        <label>Etapa<select name="etapa"></select></label>
+        <label>Pendência<select name="filtro"></select></label>
+        <label>Operador<select name="operador"></select></label>
+        <label>De<input name="de" type="date"></label>
+        <label>Até<input name="ate" type="date"></label>
+        <button class="p">Buscar</button><button type="button" id="bLimpar">Limpar</button>
+      </form>
+      <div id="resultado" aria-live="polite"></div>
+    </section>
+    <section id="separacao" hidden>
+      <h1>Lista de separação</h1>
+      <form class="filtros" id="fSep">
+        <label>Conta<select name="conta"></select></label>
+        <label>Pedidos<select name="hoje"><option value="1">Envio até hoje</option><option value="">Todos os liberados</option></select></label>
+        <button type="button" id="bImprimirLista">Imprimir lista</button>
+      </form>
+      <div id="listaSep"></div>
+    </section>
+    <section id="conferencia" hidden>
+      <h1>Conferência</h1>
+      <p class="erro" id="semAgente" hidden>⚠ O PC das impressoras está desligado. As etiquetas ficam na fila até ele ligar.</p>
+      <div class="linha imp" role="group" aria-label="Impressora"><span>Impressora</span><button data-imp="1">1</button><button data-imp="2">2</button></div>
+      <form id="fBipe" class="linha" style="margin-top:12px">
+        <label>Bipe a peça ou a caixa (CX01)<input class="bipe" name="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60"></label>
+        <button class="p">OK</button><button type="button" id="bCamera" hidden>Câmera</button>
+      </form>
+      <video id="video" playsinline muted hidden></video>
+      <div id="recado" class="recado" role="status">Bipe uma peça para começar.</div>
+      <div id="aberto"></div>
+      <p class="fraca" id="faltam"></p>
+      <h2>Suas últimas impressões</h2><div id="trabalhos"></div>
+    </section>
+    <section id="acessos" hidden>
+      <h1>Acessos</h1>
+      <p class="fraca">Gera um código que vale uma vez, por 48 horas. A pessoa entra em "Primeiro acesso ou senha nova" e escolhe a própria senha. Para redefinir a senha de alguém, gere de novo com o mesmo usuário.</p>
+      <form class="filtros" id="fAcesso">
+        <label>Nome<input name="nome" required maxlength="60"></label>
+        <label>Usuário<input name="login" required maxlength="30" autocapitalize="none" pattern="[A-Za-z0-9._\-]{2,30}" title="Letras, números, ponto ou traço"></label>
+        <button class="p">Gerar código</button>
+      </form>
+      <p id="codigo" role="status"></p>
+      <h2>PC das impressoras</h2>
+      <p class="fraca">A chave liga o programa das Zebras ao painel. Gerar uma nova desliga a anterior.</p>
+      <button id="bChave">Gerar chave</button><p id="chave" role="status" style="overflow-wrap:anywhere"></p>
+    </section>
+  </main>
+</div>
+<dialog id="detalhe" aria-labelledby="dTitulo"></dialog>
+
+<script>
+"use strict";
+const API = "https://ysyvcyhwnfqsavhvstqw.supabase.co/functions/v1/checkout-api";
+const CHAVE = "checkout_token";
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const ETAPAS = { a_separar: "A separar", a_conferir: "A conferir", a_imprimir: "A imprimir", finalizado: "Finalizado", impresso_fora: "Impresso fora do painel", aguardando: "Aguardando o ML liberar", enviado: "Enviado", cancelado: "Cancelado", sem_status: "Sem status de envio", full: "Full", espelho: "Cópia na OTG" };
+const FILTROS = { envio_hoje: "Envio de hoje", atrasados: "Envio atrasado", sem_etiqueta: "Sem etiqueta", cancelado_separado: "Cancelado depois de separado", falha_sync: "Falha de sincronização" };
+const CANAIS = { ml: "Mercado Livre", shopee: "Shopee", magalu: "Magalu", outro: "Outro" };
+const LOGISTICA = { cross_docking: "coleta", self_service: "Flex", drop_off: "agência", xd_drop_off: "agência", fulfillment: "Full" };
+const TZ = { timeZone: "America/Sao_Paulo" };
+const quando = (iso) => iso ? new Date(iso).toLocaleString("pt-BR", { ...TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+const dia = (d) => d ? d.split("-").reverse().slice(0, 2).join("/") : "";
+const metodo = (p) => CANAIS[p.canal] + (p.logistica ? ` · ${LOGISTICA[p.logistica] ?? p.logistica}` : "");
+let token = localStorage.getItem(CHAVE), pagina = 1, tela = "painel", pedidoBusca = 0;
+
+async function api(acao, dados = {}) {
+  let r, corpo;
+  try {
+    r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ ...dados, acao }) });
+    corpo = await r.json();
+  } catch { throw new Error("Sem conexão com o servidor. Confira a internet e tente de novo."); }
+  if (r.status === 401 && acao !== "entrar") { sairLocal(); throw new Error("Sua sessão terminou. Entre de novo."); }
+  if (!r.ok) throw new Error(corpo.erro ?? "Erro no servidor.");
+  return corpo;
+}
+function erro(id, msg) { $(id).textContent = msg ?? ""; $(id).hidden = !msg; }
+function sairLocal() { token = null; localStorage.removeItem(CHAVE); if ($("detalhe").open) $("detalhe").close(); $("app").hidden = true; $("login").hidden = false; }
+
+let primeiro = false;
+$("bPrimeiro").onclick = () => {
+  primeiro = !primeiro; const f = $("fLogin");
+  $("lCodigo").hidden = !primeiro; f.codigo.required = primeiro; if (!primeiro) f.codigo.value = "";
+  $("tSenha").textContent = primeiro ? "Crie sua senha (8 caracteres ou mais)" : "Senha";
+  f.senha.minLength = primeiro ? 8 : 0; f.senha.autocomplete = primeiro ? "new-password" : "current-password";
+  $("bPrimeiro").textContent = primeiro ? "Já tenho senha" : "Primeiro acesso ou senha nova"; erro("eLogin");
+};
+$("fLogin").onsubmit = async (e) => {
+  e.preventDefault(); const f = e.target; erro("eLogin");
+  try {
+    const r = await api("entrar", { login: f.login.value, senha: f.senha.value, ...(primeiro ? { codigo: f.codigo.value } : {}) });
+    token = r.token; localStorage.setItem(CHAVE, token); f.reset(); if (primeiro) $("bPrimeiro").click(); await iniciar();
+  } catch (x) { erro("eLogin", x.message); }
+};
+$("bSair").onclick = async () => { await api("sair").catch(() => {}); sairLocal(); };
+
+const opcoes = (obj, todas) => `<option value="">${todas}</option>` + Object.entries(obj).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join("");
+async function iniciar() {
+  const o = await api("opcoes"), f = $("fFiltros");
+  $("login").hidden = true; $("app").hidden = false; $("quem").textContent = o.operador.nome; $("nAcessos").hidden = !o.operador.admin;
+  f.conta.innerHTML = opcoes(Object.fromEntries(o.contas.map((c) => [c.sigla, `${c.sigla} · ${c.nome}`])), "Todas");
+  $("fSep").conta.innerHTML = f.conta.innerHTML;
+  f.etapa.innerHTML = opcoes(ETAPAS, "Todas"); f.filtro.innerHTML = opcoes(FILTROS, "Nenhuma");
+  f.operador.innerHTML = `<option value="">Todos</option>` + o.operadores.map((p) => `<option value="${p.id}">${esc(p.nome)}</option>`).join("");
+  mostrar("painel");
+}
+function mostrar(t) {
+  tela = t; erro("aviso");
+  if (t !== "conferencia") pararCamera();
+  for (const s of ["painel", "separacao", "conferencia", "pedidos", "acessos"]) $(s).hidden = s !== t;
+  document.querySelectorAll("[data-tela]").forEach((b) => b.dataset.tela === t ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  if (t === "painel") painel(); if (t === "pedidos") buscar(); if (t === "separacao") separacao(); if (t === "conferencia") abrirConferencia();
+}
+document.querySelectorAll("[data-tela]").forEach((b) => b.onclick = () => mostrar(b.dataset.tela));
+
+const num = (v, nome, ir, alerta) => `<button class="num${alerta && v > 0 ? " tem" : ""}" ${ir}><b>${Number(v ?? 0)}</b><span>${nome}</span></button>`;
+async function painel() {
+  let d; try { d = await api("dashboard"); erro("aviso"); } catch (x) { if (token) erro("aviso", x.message); return; }
+  const e = d.etapas, h = d.envio_hoje, p = d.pendencias;
+  const parada = (c) => !c.ultimo_ok || Date.now() - new Date(c.ultimo_ok) > 20 * 60000;
+  $("painel").innerHTML = `<h1>Painel</h1>
+  <button class="hoje${h.pendentes ? " tem" : ""}" data-filtro="envio_hoje"><b>${Number(h.pendentes)}</b>${h.pendentes === 1 ? "pedido com envio hoje ainda pendente" : "pedidos com envio hoje ainda pendentes"}</button>
+  <div class="grade">${num(e.a_separar, "A separar", 'data-etapa="a_separar"')}${num(e.a_conferir, "A conferir", 'data-etapa="a_conferir"')}${num(e.a_imprimir, "A imprimir", 'data-etapa="a_imprimir"')}
+  <div class="num"><b>${Number(d.conferidos_hoje)}</b><span>Conferidos hoje</span></div></div>
+  <h2>Pendências</h2><div class="grade">${num(h.atrasados, "Envio atrasado", 'data-filtro="atrasados"', 1)}${num(p.sem_etiqueta, "Sem etiqueta", 'data-filtro="sem_etiqueta"', 1)}${num(p.cancelado_separado, "Cancelado depois de separado", 'data-filtro="cancelado_separado"', 1)}${num(p.falha_sync, "Falha de sincronização", 'data-filtro="falha_sync"', 1)}</div>
+  <h2>Por conta</h2><div class="rola"><table><thead><tr><th>Conta</th><th class="n">A separar</th><th class="n">A conferir</th><th class="n">A imprimir</th><th class="n">Impresso fora</th><th class="n">Aguardando ML</th><th class="n">Sem status</th><th>Atualizado</th></tr></thead><tbody>
+  ${d.por_conta.map((c) => `<tr><td><button data-conta="${esc(c.conta)}">${esc(c.conta)}</button> ${esc(c.nome)}</td><td class="n">${c.a_separar}</td><td class="n">${c.a_conferir}</td><td class="n">${c.a_imprimir}</td><td class="n">${c.impresso_fora}</td><td class="n">${c.aguardando}</td><td class="n">${c.sem_status}</td><td>${parada(c) ? `<span class="erro">⚠ Parado</span> ` : ""}${quando(c.ultimo_ok) || "nunca"}${c.ultimo_erro ? `<br><span class="fraca">${esc(c.ultimo_erro)}</span>` : ""}</td></tr>`).join("")}</tbody></table></div>
+  <h2>Pendentes por método de envio</h2>${d.por_metodo.length ? `<div class="rola"><table><tbody>${d.por_metodo.map((m) => `<tr><td>${esc(metodo(m))}</td><td class="n">${m.n}</td></tr>`).join("")}</tbody></table></div>` : `<p class="fraca">Nenhum pedido pendente agora.</p>`}
+  <h2>Operadores hoje</h2>${d.operadores.length ? `<div class="rola"><table><thead><tr><th>Operador</th><th class="n">Conferidos</th><th class="n">Pedidos/hora</th><th class="n">Erros de bipagem</th></tr></thead><tbody>${d.operadores.map((o) => `<tr><td>${esc(o.nome)}</td><td class="n">${o.conferidos}</td><td class="n">${o.por_hora ?? 0}</td><td class="n">${o.erros}</td></tr>`).join("")}</tbody></table></div>` : `<p class="fraca">Nenhum operador cadastrado.</p>`}`;
+}
+$("painel").onclick = (ev) => {
+  const b = ev.target.closest("button"); if (!b) return;
+  const f = $("fFiltros"); f.reset();
+  for (const k of ["filtro", "etapa", "conta"]) if (b.dataset[k]) f[k].value = b.dataset[k];
+  pagina = 1; mostrar("pedidos");
+};
+
+async function buscar() {
+  const vez = ++pedidoBusca, f = Object.fromEntries(new FormData($("fFiltros")));
+  let r; try { r = await api("listar", { ...f, pagina }); erro("aviso"); } catch (x) { if (token) erro("aviso", x.message); return; }
+  if (vez !== pedidoBusca) return;
+  const paginas = Math.max(1, Math.ceil(r.total / 50));
+  $("resultado").innerHTML = `<p class="fraca">${r.total} ${r.total === 1 ? "pedido" : "pedidos"}</p>` + (r.pedidos.length ? `<div class="rola"><table class="lista"><thead><tr><th>Pedido</th><th>Conta</th><th>Data</th><th>Cliente</th><th>Itens</th><th>Etapa</th><th>Envio até</th><th>Conferido</th></tr></thead><tbody>
+  ${r.pedidos.map((p) => `<tr><td><button data-id="${p.id}">${esc(p.numero)}</button></td><td data-r="Conta">${esc(p.conta)}<br><span class="fraca">${esc(metodo(p))}</span></td><td data-r="Data">${dia(p.data)}</td><td data-r="Cliente">${esc(p.cliente)}</td><td data-r="Itens" class="cheia">${p.itens.map((i) => `<div class="sku">${i.qtd} × ${esc(i.sku)}</div>`).join("") || "–"}</td><td data-r="Etapa">${esc(ETAPAS[p.etapa] ?? p.etapa)}${p.erro ? `<br><span class="erro">⚠ Falha</span>` : ""}</td><td data-r="Envio até">${dia(p.dia_envio) || "–"}</td><td data-r="Conferido">${p.conferido_em ? `${quando(p.conferido_em)}<br><span class="fraca">${esc(p.conferido_por)}</span>` : "–"}</td></tr>`).join("")}</tbody></table></div>
+  <div class="paginas"><button data-pag="-1" ${pagina <= 1 ? "disabled" : ""}>Anterior</button><span>${pagina} de ${paginas}</span><button data-pag="1" ${pagina >= paginas ? "disabled" : ""}>Próxima</button></div>` : `<p>Nenhum pedido com esses filtros.</p>`);
+}
+$("fFiltros").onsubmit = (e) => { e.preventDefault(); pagina = 1; buscar(); };
+$("bLimpar").onclick = () => { $("fFiltros").reset(); pagina = 1; buscar(); };
+$("resultado").onclick = (ev) => {
+  const b = ev.target.closest("button"); if (!b) return;
+  if (b.dataset.pag) { pagina += Number(b.dataset.pag); buscar(); window.scrollTo(0, 0); } else abrir(Number(b.dataset.id));
+};
+
+const SITUACAO = { 6: "em aberto", 9: "atendido", 12: "cancelado" };
+const ENVIO = { "ready_to_ship/ready_to_print": "etiqueta liberada", "ready_to_ship/printed": "etiqueta impressa", "ready_to_ship/ready_for_pickup": "pronto para a coleta", "pending/buffered": "aguardando o ML liberar", shipped: "enviado", delivered: "entregue", not_delivered: "não entregue", cancelled: "cancelado" };
+function evento(e) {
+  const d = e.detalhe ?? {};
+  switch (e.tipo) {
+    case "importado": return "Entrou no painel";
+    case "situacao_bling": return `Bling: ${SITUACAO[d.para] ?? `situação ${d.para}`}`;
+    case "envio_ml": return `Mercado Livre: ${ENVIO[`${d.status}/${d.substatus}`] ?? ENVIO[d.status] ?? [d.status, d.substatus].filter(Boolean).join(" / ")}`;
+    case "bipagem": return `Bipou ${e.sku}`;
+    case "erro_bipagem": return `Erro de bipagem: ${e.sku}`;
+    default: return { separado: "Separado", separacao_desfeita: "Separação desfeita", conferido: "Conferido", impresso: `Impresso na ${d.impressora}`, reimpressao: "Pediu reimpressão", erro_impressao: `Falha na impressão: ${d.erro}` }[e.tipo] ?? e.tipo;
+  }
+}
+async function abrir(id) {
+  let p; try { p = await api("detalhe", { id }); } catch (x) { if (token) erro("aviso", x.message); return; }
+  const linha = (n, v) => v ? `<dt>${n}</dt><dd>${esc(v)}</dd>` : "";
+  const feito = (n, em, por) => em ? linha(n, `${quando(em)}${por ? ` por ${por}` : ""}`) : "";
+  $("detalhe").innerHTML = `<div class="topo"><h1 id="dTitulo">Pedido ${esc(p.numero)} · ${esc(p.conta)}</h1><button data-fechar>Fechar</button></div>
+  ${p.erro ? `<p class="erro">⚠ ${esc(p.erro)}</p>` : ""}
+  <dl>${linha("Etapa", ETAPAS[p.etapa] ?? p.etapa)}${linha("Envio até", quando(p.prazo_envio))}${linha("Canal", metodo(p))}${linha("Nº na loja", p.numero_loja)}${linha("NF", p.nf)}${linha("Rastreio", p.rastreio)}${linha("Cliente", p.cliente)}${feito("Separado", p.separado_em, p.separado_por)}${feito("Conferido", p.conferido_em, p.conferido_por)}${feito("Impresso", p.impresso_em, p.impresso_por)}</dl>
+  ${p.conferido_em && p.etapa !== "cancelado" ? `<button data-reimprimir="${p.id}">Reimprimir etiqueta</button>` : ""}
+  <h2>Itens</h2><ol>${p.itens.map((i) => `<li><span class="sku">${i.qtd} × ${esc(i.sku)}</span>${i.unidades !== i.qtd ? ` <strong>= ${i.unidades} un. de ${esc(i.sku_unitario)}</strong>` : ""}<br><span class="fraca">${esc(i.descricao)}</span></li>`).join("") || `<li class="fraca">Itens ainda não lidos do Bling.</li>`}</ol>
+  <h2>Linha do tempo</h2><ol>${p.eventos.map((e) => `<li><span class="fraca">${quando(e.em)}</span> ${esc(evento(e))}${e.operador ? ` <span class="fraca">por ${esc(e.operador)}</span>` : ""}</li>`).join("")}</ol>`;
+  $("detalhe").showModal();
+}
+$("detalhe").onclick = (e) => {
+  const r = e.target.closest("[data-reimprimir]"); if (r) { $("detalhe").close(); mostrar("conferencia"); reimprimir(Number(r.dataset.reimprimir)); return; } if (e.target === $("detalhe") || e.target.closest("[data-fechar]")) $("detalhe").close(); };
+
+$("fAcesso").onsubmit = async (e) => {
+  e.preventDefault(); const f = e.target; erro("aviso"); $("codigo").textContent = "";
+  try {
+    const r = await api("gerar_acesso", { nome: f.nome.value, login: f.login.value });
+    $("codigo").innerHTML = `Código de <strong>${esc(r.login)}</strong>: <strong class="sku">${esc(r.codigo)}</strong>. Anote agora, ele não aparece de novo.`; f.reset();
+  } catch (x) { if (token) erro("aviso", x.message); }
+};
+
+$("bChave").onclick = async () => {
+  if (!confirm("Gerar uma chave nova? O programa das impressoras para até receber a chave nova.")) return;
+  try { const r = await api("novo_agente"); $("chave").innerHTML = `Chave: <strong class="sku" style="white-space:normal">${esc(r.chave)}</strong><br>Copie agora, ela não aparece de novo.`; } catch (x) { if (token) erro("aviso", x.message); }
+};
+
+// Separação
+let vezSep = 0;
+const filtroSep = () => ({ conta: $("fSep").conta.value, hoje: $("fSep").hoje.value === "1" });
+async function separacao(acao = "separacao", dados = {}) {
+  const vez = ++vezSep;
+  let l; try { l = await api(acao, { ...filtroSep(), ...dados }); erro("aviso"); } catch (x) { if (token) erro("aviso", x.message); if (acao === "separar") separacao(); return; }
+  if (vez !== vezSep) return;
+  const soma = (k) => l.reduce((s, i) => s + i[k], 0), grupos = new Map();
+  for (const i of l) grupos.set(i.corredor, [...(grupos.get(i.corredor) ?? []), i]);
+  $("listaSep").innerHTML = l.length ? `<p>${soma("separadas")} de ${soma("unidades")} peças separadas</p>` + [...grupos].map(([nome, itens]) => `<h2>${esc(nome)}</h2><div class="rola sep">${itens.map((i) => {
+    const feita = i.separadas >= i.unidades;
+    return `<label class="${feita ? "feita" : ""}"><input type="checkbox" data-sku="${esc(i.sku)}" ${feita ? "checked" : ""}><b>${i.unidades}</b><span><span class="sku">${esc(i.sku)}</span> <span class="fraca">${esc(i.descricao)}${!feita && i.separadas ? ` · já separadas ${i.separadas}` : ""}</span></span></label>`;
+  }).join("")}</div>`).join("") : `<p>Nenhuma peça para separar com esse filtro.</p>`;
+}
+$("fSep").onchange = () => separacao();
+$("bImprimirLista").onclick = () => window.print();
+$("listaSep").onchange = (e) => { const c = e.target.closest("[data-sku]"); if (c) separacao("separar", { sku: c.dataset.sku, desfazer: !c.checked }); };
+
+// Conferência
+let impressora = Number(localStorage.getItem("checkout_impressora")) || null, aberto = null, fila = Promise.resolve(), som;
+const campo = $("fBipe").codigo;
+function apito(bom) {
+  try {
+    som ??= new AudioContext(); som.resume();
+    (bom ? [[1200, 0, .09]] : [[220, 0, .25], [220, .32, .35]]).forEach(([hz, ini, dur]) => { const o = som.createOscillator(), g = som.createGain(); o.type = bom ? "sine" : "square"; o.frequency.value = hz; g.gain.value = .3; o.connect(g).connect(som.destination); o.start(som.currentTime + ini); o.stop(som.currentTime + ini + dur); });
+  } catch { /* sem som neste aparelho */ }
+  if (!bom) navigator.vibrate?.([200, 80, 200]);
+}
+function recado(msg, tipo) { $("recado").textContent = msg; $("recado").className = `recado ${tipo ?? ""}`; if (tipo) apito(tipo === "ok"); }
+function mostrarImp() { document.querySelectorAll("[data-imp]").forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.imp) === impressora)); }
+document.querySelectorAll("[data-imp]").forEach((b) => b.onclick = () => { impressora = Number(b.dataset.imp); localStorage.setItem("checkout_impressora", impressora); mostrarImp(); campo.focus(); });
+function mostrarAberto() {
+  $("aberto").innerHTML = aberto ? `<h2>${esc(aberto.caixa ?? "")} · Pedido ${esc(aberto.numero)} · ${esc(aberto.conta)}</h2><div class="rola">${aberto.itens.map((i) => `<div class="peca${i.bipado >= i.precisa ? " feita" : ""}"><span><span class="sku">${esc(i.sku)}</span><br><span class="fraca">${esc(i.descricao)}</span></span><b>${i.bipado}/${i.precisa}</b></div>`).join("")}</div>
+  <div class="linha" style="margin-top:8px">${aberto.completo ? `<button class="p" data-concluir>Tentar imprimir de novo</button>` : ""}<button data-soltar>Deixar para depois</button></div>` : "";
+}
+async function abrirConferencia() { mostrarImp(); mostrarAberto(); $("bCamera").hidden = !("BarcodeDetector" in window && navigator.mediaDevices); campo.focus(); await verFila(); }
+async function verFila() {
+  let r; try { r = await api("fila"); } catch { return; }
+  $("semAgente").hidden = r.agente_ligado;
+  $("faltam").textContent = `Faltam ${r.faltam.pedidos} pedidos (${r.faltam.hoje} com envio até hoje, ${r.faltam.caixa} de caixa).`;
+  const S = { pendente: "Na fila", imprimindo: "Imprimindo", impresso: "Impresso", erro: "Falhou" };
+  $("trabalhos").innerHTML = r.trabalhos.length ? `<div class="rola">${r.trabalhos.map((t) => `<div class="peca" style="font-size:16px"><span>Pedido ${esc(t.numero)} · impressora ${t.impressora}<br><span class="${t.status === "erro" ? "erro" : "fraca"}">${t.status === "erro" ? "⚠ " : ""}${S[t.status]}${t.erro ? `: ${esc(t.erro)}` : ""}</span></span>${t.status === "erro" || t.status === "impresso" ? `<button data-reimprimir="${t.pedido_id}">Reimprimir</button>` : ""}</div>`).join("")}</div>` : `<p class="fraca">Nenhuma ainda.</p>`;
+}
+function resultado(r) {
+  if (r.id) aberto = r;
+  if (r.ok) { aberto = null; recado(`Pedido ${r.numero} conferido. Imprimindo na ${impressora}.`, "ok"); }
+  else if (r.erro) { if (r.fechar) aberto = null; recado(r.erro, "ruim"); }
+  else if (aberto) recado(aberto.itens.some((i) => i.bipado) ? "Certo. Continue bipando." : `${aberto.caixa}: coloque as peças do pedido ${aberto.numero}.`, "ok");
+  mostrarAberto(); verFila();
+}
+async function bipar(codigo) {
+  codigo = codigo.trim().toUpperCase(); if (!codigo) return;
+  if (!impressora) return recado("Escolha a impressora 1 ou 2 antes de bipar.", "ruim");
+  recado(`${codigo}…`);
+  try {
+    if (/^CX\d{2,3}$/.test(codigo)) {
+      if (aberto && aberto.caixa !== codigo) { await api("soltar", { id: aberto.id }); aberto = null; }
+      resultado(await api("caixa", { codigo }));
+    } else resultado(aberto ? await api("bipar_item", { id: aberto.id, sku: codigo, impressora }) : await api("bipar", { sku: codigo, impressora }));
+  } catch (x) { recado(x.message, "ruim"); }
+}
+// O leitor pode bipar mais rápido que a resposta: cada bipagem espera a anterior.
+const enfileirar = (c) => fila = fila.then(() => bipar(c));
+$("fBipe").onsubmit = (e) => { e.preventDefault(); const c = campo.value; campo.value = ""; campo.focus(); enfileirar(c); };
+$("aberto").onclick = (e) => {
+  if (e.target.closest("[data-soltar]")) fila = fila.then(async () => { if (!aberto) return; try { await api("soltar", { id: aberto.id }); aberto = null; recado("Pedido guardado. Bipe a caixa para continuar."); mostrarAberto(); } catch (x) { recado(x.message, "ruim"); } });
+  if (e.target.closest("[data-concluir]")) fila = fila.then(async () => { if (!aberto) return; try { resultado(await api("concluir", { id: aberto.id, impressora })); } catch (x) { recado(x.message, "ruim"); } });
+  campo.focus();
+};
+async function reimprimir(id) {
+  if (!impressora) return recado("Escolha a impressora 1 ou 2 antes de reimprimir.", "ruim");
+  try { const r = await api("reimprimir", { id, impressora }); recado(r.erro ?? `Reimprimindo na ${impressora}.`, r.erro ? "ruim" : "ok"); verFila(); } catch (x) { recado(x.message, "ruim"); }
+}
+$("trabalhos").onclick = (e) => { const b = e.target.closest("[data-reimprimir]"); if (b) reimprimir(Number(b.dataset.reimprimir)); };
+
+let camera = null;
+function pararCamera() { camera?.getTracks().forEach((t) => t.stop()); camera = null; $("video").hidden = true; $("bCamera").textContent = "Câmera"; }
+$("bCamera").onclick = async () => {
+  if (camera) return pararCamera();
+  try {
+    camera = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 } } });
+    const v = $("video"), det = new BarcodeDetector({ formats: ["code_128", "code_39", "qr_code"] }), minha = camera;
+    v.srcObject = camera; v.hidden = false; await v.play(); $("bCamera").textContent = "Fechar câmera";
+    let ultimo = "", sumiu = 0;
+    // Só conta de novo depois que o código sai da imagem: parado na frente da câmera vale uma peça.
+    while (camera === minha) {
+      const [c] = await det.detect(v).catch(() => []);
+      if (!c) { if (++sumiu > 4) ultimo = ""; } else { sumiu = 0; if (c.rawValue !== ultimo) { ultimo = c.rawValue; enfileirar(ultimo); } }
+      await new Promise((r) => setTimeout(r, 150));
+    }
+  } catch { pararCamera(); recado("Não deu para abrir a câmera. Confira a permissão do navegador.", "ruim"); }
+};
+setInterval(() => { if (token && tela === "conferencia" && !document.hidden) verFila(); }, 5000);
+
+setInterval(() => { if (token && tela === "painel" && !document.hidden) painel(); }, 60000);
+if (token) iniciar().catch((x) => { if (token) { $("app").hidden = false; erro("aviso", x.message); } }); else $("login").hidden = false;
+</script>
+</body>
+</html>
