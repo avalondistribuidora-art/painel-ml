@@ -54,10 +54,12 @@ form.col{display:grid;gap:12px}label{display:grid;gap:4px;font-size:14px;color:v
 .foto.sem{display:inline-flex;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.1;color:#5d635b}
 .ped{display:flex;gap:12px;align-items:center;padding:10px 12px;border-top:1px solid var(--linha)}.ped>div{flex:1;min-width:0}.ped .sku{white-space:normal}
 .produto{display:flex;gap:20px;align-items:center;padding:16px;border-top:1px solid var(--linha)}.produto .foto{width:240px;height:240px;font-size:16px}
-.produto>div{flex:1;min-width:0}.produto .sku{font-size:30px;font-weight:700;white-space:normal;overflow-wrap:anywhere;line-height:1.2}.produto b{font-size:36px;font-variant-numeric:tabular-nums}
+.produto>div{flex:1;min-width:0}.produto .sku{font-size:36px;font-weight:700;white-space:normal;overflow-wrap:anywhere;line-height:1.2}.produto b{font-size:44px;font-variant-numeric:tabular-nums}
 .produto.feita{box-shadow:inset 6px 0 var(--ok)}.produto.feita b{color:var(--ok)}
 .cab thead th{background:#2f6473;color:#fff;font-weight:600}.cab td{vertical-align:middle}
 .escolha{display:flex;gap:4px;margin-bottom:12px}.escolha button[aria-pressed=true]{background:var(--acao);color:var(--acao-tinta);border-color:var(--acao);font-weight:600}
+.qsku{display:block;font:700 24px/1.25 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}.qsku i{font-style:normal;color:var(--alerta);white-space:nowrap}
+.cab td.qtd{font-size:24px;font-weight:700}
 .confirmar{font-size:20px;min-height:60px;padding:8px 28px}
 .cabeca{display:flex;gap:12px;align-items:center;padding:12px 16px}.cabeca h2{margin:0}
 .grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
@@ -85,14 +87,15 @@ ol{list-style:none;margin:0;padding:0}ol li{padding:7px 0;border-top:1px solid v
 .peca{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px;border-top:1px solid var(--linha);font-size:18px}
 .peca b{font-size:28px;font-variant-numeric:tabular-nums;white-space:nowrap}.peca.feita{color:var(--ok)}
 .sep label{display:flex;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid var(--linha);font-size:16px;color:var(--tinta);cursor:pointer}
-.sep input{width:26px;height:26px;min-height:0;flex:none}.sep b{font-size:22px;min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
+.sep input{width:26px;height:26px;min-height:0;flex:none}
 .sep .feita{color:var(--fraca);text-decoration:line-through}
 video{width:100%;max-height:45vh;object-fit:cover;border-radius:6px;background:#000;margin-top:8px}
 @media print{header,.filtros,#aviso,.nao-imprime{display:none!important}body{background:#fff;color:#000}.sep label{break-inside:avoid;padding:4px 0}h2{break-after:avoid}}
 @media(max-width:700px){
 nav{order:3;flex:1 0 100%;gap:0}nav button{padding:8px 3px;font-size:13px;flex:1 0 auto}header .logo{margin-right:auto;height:34px}#quem{display:none}.lista td.n{text-align:left}
  .quadros{grid-template-columns:1fr 1fr;gap:8px}.quadro b{font-size:36px}
- .produto{gap:12px;padding:12px}.produto .foto{width:130px;height:130px}.produto .sku{font-size:20px}.produto b{font-size:28px}
+ .qsku{font-size:22px}#paraConferir .ped{flex-wrap:wrap}#paraConferir .ped>div{flex-basis:calc(100% - 80px)}#paraConferir .ped button{flex:1}
+ .produto{gap:12px;padding:12px}.produto .foto{width:130px;height:130px}.produto .sku{font-size:24px}.produto b{font-size:34px}
  .lista thead{display:none}.lista tr{display:grid;grid-template-columns:1fr 1fr;padding:10px 12px;gap:4px 12px;border-top:1px solid var(--linha)}
  .lista td{border:0;padding:0}.lista td[data-r]::before{content:attr(data-r);display:block;font-size:12px;color:var(--fraca)}
  .lista td.cheia{grid-column:1/-1}
@@ -211,6 +214,8 @@ function modo(p) {
   return s ? ["coleta", s] : null;
 }
 const icone = (p) => { const m = modo(p); return `<span class="canal" role="img" aria-label="${esc(metodo(p))}" title="${esc(metodo(p))}"><svg viewBox="0 0 36 36" aria-hidden="true">${MARCA[p.canal] ?? MARCA.outro}</svg>${m ? `<span class="modo m-${m[0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${MODOS[m[0]]}</svg></span>` : ""}</span>`; };
+// Uma peça só: aparece só o SKU. Mais de uma: a quantidade vem na frente, em destaque.
+const qtdSku = (q, sku) => `<span class="qsku">${q > 1 ? `<i>${q} ×</i> ` : ""}${esc(sku)}</span>`;
 const SEM_FOTO = `<span class="foto sem">Sem foto</span>`;
 const foto = (id, sku) => id ? `<img class="foto" src="https://http2.mlstatic.com/D_NQ_NP_${encodeURIComponent(id)}-O.webp" alt="Foto de ${esc(sku)}">` : SEM_FOTO;
 document.addEventListener("error", (e) => { if (e.target.matches?.("img.foto")) e.target.outerHTML = SEM_FOTO; }, true);
@@ -382,11 +387,11 @@ async function separacaoPedidos() {
   if (vez !== vezSep) return;
   const botao = (p) => p.separado ? "Ver" : !p.operador_id ? "Iniciar" : p.operador_id === eu ? "Continuar" : "Assumir";
   $("listaSep").innerHTML = `<p class="fraca">${l.length} ${l.length === 1 ? "pedido" : "pedidos"}</p>` + (l.length ? `<div class="rola"><table class="lista cab"><thead><tr><th>Ação</th><th>Pedido</th><th>Nota fiscal</th><th class="n">Qtde peças</th><th>Data</th><th>Pedido canal</th><th>Transporte</th><th>Operador</th><th>Envio até</th></tr></thead><tbody>
-  ${l.map((p) => `<tr><td class="cheia"><button class="p" style="color:var(--acao-tinta);padding:8px 16px" data-iniciar="${p.id}" data-feito="${p.separado ? 1 : ""}">${botao(p)}</button></td><td data-r="Pedido">${esc(p.numero)}<br><span class="fraca">${esc(p.conta)}</span></td><td data-r="Nota fiscal">${esc(p.nf) || "–"}</td><td data-r="Qtde peças" class="n">${p.unidades}</td><td data-r="Data">${dia(p.data)}</td><td data-r="Pedido canal">${icone(p)}${p.numero_loja !== p.numero ? `<br><span class="fraca">${esc(p.numero_loja)}</span>` : ""}</td><td data-r="Transporte">${esc(modo(p)?.[1] ?? "–")}</td><td data-r="Operador">${esc(p.operador ?? "Nenhum")}</td><td data-r="Envio até">${dia(p.dia_envio) || "–"}</td></tr>`).join("")}</tbody></table></div>` : `<p>${feitos ? "Nenhum pedido separado esperando conferência." : "Nenhum pedido para separar com esse filtro."}</p>`);
+  ${l.map((p) => `<tr><td class="cheia"><button class="p" style="color:var(--acao-tinta);padding:8px 16px" data-iniciar="${p.id}" data-feito="${p.separado ? 1 : ""}">${botao(p)}</button></td><td data-r="Pedido">${esc(p.numero)}<br><span class="fraca">${esc(p.conta)}</span></td><td data-r="Nota fiscal">${esc(p.nf) || "–"}</td><td data-r="Qtde peças" class="n qtd">${p.unidades}</td><td data-r="Data">${dia(p.data)}</td><td data-r="Pedido canal">${icone(p)}${p.numero_loja !== p.numero ? `<br><span class="fraca">${esc(p.numero_loja)}</span>` : ""}</td><td data-r="Transporte">${esc(modo(p)?.[1] ?? "–")}</td><td data-r="Operador">${esc(p.operador ?? "Nenhum")}</td><td data-r="Envio até">${dia(p.dia_envio) || "–"}</td></tr>`).join("")}</tbody></table></div>` : `<p>${feitos ? "Nenhum pedido separado esperando conferência." : "Nenhum pedido para separar com esse filtro."}</p>`);
 }
 const produtos = (itens, qtd) => itens.map((i) => {
   const feita = qtd === "bipar" ? i.bipado >= i.precisa : i.separado;
-  return `<div class="produto${feita ? " feita" : ""}">${foto(i.foto, i.sku)}<div><div class="sku">${esc(i.sku)}</div><div class="fraca">${esc(i.descricao)}</div><b>${qtd === "bipar" ? `${i.bipado}/${i.precisa}` : `${i.precisa} un.`}</b>${qtd !== "bipar" && feita ? "<div>✓ Separado</div>" : ""}</div></div>`;
+  return `<div class="produto${feita ? " feita" : ""}">${foto(i.foto, i.sku)}<div><div class="sku">${esc(i.sku)}</div><div class="fraca">${esc(i.descricao)}</div>${qtd === "bipar" ? `<b>${i.bipado}/${i.precisa}</b>` : i.precisa > 1 ? `<b>${i.precisa} un.</b>` : ""}${qtd !== "bipar" && feita ? "<div>✓ Separado</div>" : ""}</div></div>`;
 }).join("");
 function mostrarSep(p) {
   $("detalhe").innerHTML = `<div class="topo"><h1 id="dTitulo">${icone(p)} Pedido ${esc(p.numero)} · ${esc(p.conta)}</h1><button data-fechar>Fechar</button></div>
@@ -420,7 +425,7 @@ async function separacao(acao = "separacao", dados = {}) {
   const soma = (k) => l.reduce((s, i) => s + i[k], 0), feitos = $("fSep").feitos.value === "1";
   const lista = l.filter((i) => feitos ? i.separadas > 0 : i.separadas < i.unidades);
   $("listaSep").innerHTML = (l.length ? `<p>${soma("separadas")} de ${soma("unidades")} peças separadas</p>` : "") + (lista.length ? `<div class="rola sep">${lista.map((i) =>
-    `<label><input type="checkbox" data-sku="${esc(i.sku)}" ${feitos ? "checked" : ""}>${foto(i.foto, i.sku)}<b>${feitos ? i.separadas : i.unidades - i.separadas}</b><span><span class="sku">${esc(i.sku)}</span> <span class="fraca">${esc(i.descricao)}</span></span></label>`).join("")}</div>`
+    `<label><input type="checkbox" data-sku="${esc(i.sku)}" ${feitos ? "checked" : ""}>${foto(i.foto, i.sku)}<span>${qtdSku(feitos ? i.separadas : i.unidades - i.separadas, i.sku)}<span class="fraca">${esc(i.descricao)}</span></span></label>`).join("")}</div>`
     : `<p>${feitos ? "Nenhuma peça separada ainda." : l.length ? "Tudo separado." : "Nenhuma peça para separar com esse filtro."}</p>`);
 }
 $("fSep").onchange = () => verSeparacao();
@@ -458,7 +463,7 @@ async function verFila() {
   const S = { pendente: "Na fila", imprimindo: "Imprimindo", impresso: "Impresso", erro: "Falhou" };
   trocar("paraConferir", prontos.length ? `<div class="rola">${prontos.map((p) => {
     const outro = p.conferindo_id && p.conferindo_id !== eu;
-    return `<div class="ped">${foto(p.itens?.[0]?.foto, p.itens?.[0]?.sku)}<div>${p.itens.map((i) => `<div class="sku">${i.qtd} × ${esc(i.sku)}</div>`).join("")}<span class="fraca">Pedido ${esc(p.numero)} · ${esc(p.conta)} · ${esc(modo(p)?.[1] ?? "")} · envio ${dia(p.dia_envio) || "–"}</span></div>${icone(p)}<button data-abrir="${p.id}" ${outro ? "disabled" : ""}>${outro ? "Com outro operador" : "Conferir"}</button></div>`;
+    return `<div class="ped">${foto(p.itens?.[0]?.foto, p.itens?.[0]?.sku)}<div>${p.itens.map((i) => qtdSku(i.qtd, i.sku)).join("")}<span class="fraca">Pedido ${esc(p.numero)} · ${esc(p.conta)} · ${esc(modo(p)?.[1] ?? "")} · envio ${dia(p.dia_envio) || "–"}</span></div>${icone(p)}<button data-abrir="${p.id}" ${outro ? "disabled" : ""}>${outro ? "Com outro operador" : "Conferir"}</button></div>`;
   }).join("")}</div>` : `<p class="fraca">Nenhum pedido separado esperando conferência.${falta ? " Conclua a separação primeiro." : ""}</p>`);
   $("trabalhos").innerHTML = r.trabalhos.length ? `<div class="rola">${r.trabalhos.map((t) => `<div class="peca" style="font-size:16px"><span>Pedido ${esc(t.numero)}<br><span class="${t.status === "erro" ? "erro" : "fraca"}">${t.status === "erro" ? "⚠ " : ""}${S[t.status]}${t.erro ? `: ${esc(t.erro)}` : ""}</span></span>${t.status === "erro" || t.status === "impresso" ? `<button data-reimprimir="${t.pedido_id}">Reimprimir</button>` : ""}</div>`).join("")}</div>` : `<p class="fraca">Nenhuma ainda.</p>`;
 }
