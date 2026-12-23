@@ -42,7 +42,7 @@ form.col{display:grid;gap:12px}label{display:grid;gap:4px;font-size:14px;color:v
 .login .tema{float:right;margin-top:-6px}
 [data-tema=escuro] .lua,[data-tema=claro] .sol{display:none}
 .erro{color:var(--alerta);font-weight:600;margin:0}
-.quadros{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.quadros{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .quadro{text-align:center;padding:16px 12px;border-top:4px solid var(--c)}.quadro h2{margin:0;font-size:16px}
 .quadro b{display:block;font-size:44px;line-height:1.25;font-variant-numeric:tabular-nums}.quadro span{font-size:14px;color:var(--fraca)}
 .logo{height:40px;width:auto;display:block}.login .logo{height:56px;margin:0 0 20px}
@@ -93,7 +93,7 @@ video{width:100%;max-height:45vh;object-fit:cover;border-radius:6px;background:#
 @media print{header,.filtros,#aviso,.nao-imprime{display:none!important}body{background:#fff;color:#000}.sep label{break-inside:avoid;padding:4px 0}h2{break-after:avoid}}
 @media(max-width:700px){
 nav{order:3;flex:1 0 100%;gap:0}nav button{padding:8px 3px;font-size:13px;flex:1 0 auto}header .logo{margin-right:auto;height:34px}#quem{display:none}.lista td.n{text-align:left}
- .quadros{grid-template-columns:1fr 1fr;gap:8px}.quadro b{font-size:36px}
+ .quadros{grid-template-columns:1fr 1fr;gap:8px}.quadro:last-child{grid-column:1/-1}.quadro b{font-size:36px}
  .qsku{font-size:22px}#paraConferir .ped{flex-wrap:wrap}#paraConferir .ped>div{flex-basis:calc(100% - 80px)}#paraConferir .ped button{flex:1}
  .produto{gap:12px;padding:12px}.produto .foto{width:130px;height:130px}.produto .sku{font-size:24px}.produto b{font-size:34px}
  .lista thead{display:none}.lista tr{display:grid;grid-template-columns:1fr 1fr;padding:10px 12px;gap:4px 12px;border-top:1px solid var(--linha)}
@@ -290,7 +290,7 @@ async function painel() {
   const e = d.etapas, h = d.envio_hoje, p = d.pendencias;
   const parada = (c) => !c.ultimo_ok || Date.now() - new Date(c.ultimo_ok) > 20 * 60000;
   const quadro = (nome, n, texto, ir, cor) => `<button class="quadro" ${ir} style="--c:${cor}"><h2>${nome}</h2><b>${Number(n ?? 0)}</b><span>${texto}</span></button>`;
-  $("painel").innerHTML = `<div class="quadros">${quadro("Separação", e.a_separar, "aguardando separação", `data-abre="separacao"`, "#e08a1e")}${quadro("Conferência", e.a_conferir, "aguardando conferência", `data-abre="conferencia"`, "#e0507f")}${quadro("Expedição", e.a_imprimir, "conferidos, esperando a etiqueta", `data-etapa="a_imprimir"`, "#9b51a8")}${quadro("Aguardando coleta", d.aguardando_coleta, "prontos, esperando a coleta", `data-filtro="aguardando_coleta"`, "#2b9fc4")}</div>
+  $("painel").innerHTML = `<div class="quadros">${quadro("Separação", e.a_separar, "aguardando separação", `data-abre="separacao"`, "#e08a1e")}${quadro("Conferência", e.a_conferir, "aguardando conferência", `data-abre="conferencia"`, "#e0507f")}${quadro("Aguardando coleta", d.aguardando_coleta, "prontos, esperando a coleta", `data-filtro="aguardando_coleta"`, "#2b9fc4")}</div>
   <h2>Hoje</h2><div class="grade">${num(h.pendentes, "Envio hoje, ainda pendente", `data-filtro="envio_hoje"`, 1)}${num(h.atrasados, "Envio atrasado", `data-filtro="atrasados"`, 1)}<div class="num"><b>${Number(d.conferidos_hoje)}</b><span>Conferidos hoje</span></div></div>
   <h2>Pendências</h2><div class="grade">${num(p.sem_etiqueta, "Sem etiqueta", `data-filtro="sem_etiqueta"`, 1)}${num(p.cancelado_separado, "Cancelado depois de separado", `data-filtro="cancelado_separado"`, 1)}${num(p.falha_sync, "Falha de sincronização", `data-filtro="falha_sync"`, 1)}</div>
   <h2>Por conta</h2><div class="rola"><table><thead><tr><th>Conta</th><th class="n">Separação</th><th class="n">Conferência</th><th class="n">Expedição</th><th class="n">Aguardando coleta</th><th class="n">Aguardando ML</th><th class="n">Sem status</th><th>Atualizado</th></tr></thead><tbody>
