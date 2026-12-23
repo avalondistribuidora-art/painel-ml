@@ -5,10 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
+<script>
+// Tema escolhido neste aparelho; sem escolha, segue o do sistema. Fica aqui em cima para a tela não piscar.
+const sistemaEscuro = matchMedia("(prefers-color-scheme: dark)");
+function aplicarTema() {
+  let t = null; try { t = localStorage.getItem("checkout_tema"); } catch { /* sem armazenamento */ }
+  document.documentElement.dataset.tema = t === "claro" || t === "escuro" ? t : sistemaEscuro.matches ? "escuro" : "claro";
+}
+aplicarTema(); sistemaEscuro.addEventListener("change", aplicarTema);
+</script>
 <title>Checkout de pedidos</title>
 <style>
-:root{color-scheme:light dark;--fundo:#f4f5f3;--sup:#fff;--tinta:#1b1d1a;--fraca:#5d635b;--linha:#dcdfd8;--acao:#1f5f8b;--acao-tinta:#fff;--alerta:#a83210;--alerta-f:#fdeee8;--ok:#23693c}
-@media(prefers-color-scheme:dark){:root{--fundo:#141614;--sup:#1e211e;--tinta:#eceee9;--fraca:#a3aaa0;--linha:#363b35;--acao:#7db9e2;--acao-tinta:#0d1a24;--alerta:#ff9d7d;--alerta-f:#3a2119;--ok:#7fcf99}}
+:root{color-scheme:light;--fundo:#f4f5f3;--sup:#fff;--tinta:#1b1d1a;--fraca:#5d635b;--linha:#dcdfd8;--acao:#1f5f8b;--acao-tinta:#fff;--alerta:#a83210;--alerta-f:#fdeee8;--ok:#23693c}
+@media screen{:root[data-tema=escuro]{color-scheme:dark;--fundo:#141614;--sup:#1e211e;--tinta:#eceee9;--fraca:#a3aaa0;--linha:#363b35;--acao:#7db9e2;--acao-tinta:#0d1a24;--alerta:#ff9d7d;--alerta-f:#3a2119;--ok:#7fcf99}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--fundo);color:var(--tinta);font:16px/1.45 system-ui,"Segoe UI",sans-serif}
@@ -30,6 +39,9 @@ form.col{display:grid;gap:12px}label{display:grid;gap:4px;font-size:14px;color:v
 .senha{position:relative}.senha input{padding-right:52px}.senha input::-ms-reveal{display:none}
 .senha button{position:absolute;right:0;bottom:0;width:44px;height:44px;padding:10px;border:0;background:none;color:var(--fraca)}
 .senha svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.senha [aria-pressed=true] .risco{display:none}
+.tema{width:44px;padding:9px;flex:none}.tema svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.login .tema{float:right;margin-top:-6px}
+[data-tema=escuro] .lua,[data-tema=claro] .sol{display:none}
 .erro{color:var(--alerta);font-weight:600;margin:0}
 .hoje{display:block;width:100%;text-align:left;padding:16px;background:var(--sup)}
 .hoje b{font-size:44px;line-height:1.1;display:block;font-variant-numeric:tabular-nums}
@@ -74,6 +86,7 @@ nav{order:3;flex:1 0 100%;gap:0}nav button{padding:8px 5px;font-size:14px;flex:1
 </head>
 <body>
 <section id="login" class="login" hidden>
+  <button type="button" class="tema" aria-label="Trocar entre tema claro e escuro" title="Tema claro ou escuro"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="lua" d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/><g class="sol"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg></button>
   <h1>Checkout de pedidos</h1>
   <form class="col" id="fLogin">
     <label>Usuário<input name="login" autocomplete="username" autocapitalize="none" required maxlength="30"></label>
@@ -90,7 +103,7 @@ nav{order:3;flex:1 0 100%;gap:0}nav button{padding:8px 5px;font-size:14px;flex:1
   <header>
     <strong>Checkout</strong>
     <nav><button data-tela="painel">Painel</button><button data-tela="separacao">Separação</button><button data-tela="conferencia">Conferência</button><button data-tela="pedidos">Pedidos</button><button data-tela="acessos" id="nAcessos" hidden>Acessos</button></nav>
-    <span id="quem" class="fraca"></span><button id="bSair">Sair</button>
+    <span id="quem" class="fraca"></span><button type="button" class="tema" aria-label="Trocar entre tema claro e escuro" title="Tema claro ou escuro"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="lua" d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/><g class="sol"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg></button><button id="bSair">Sair</button>
   </header>
   <main>
     <p class="erro" id="aviso" role="alert" hidden></p>
@@ -198,6 +211,11 @@ $("fLogin").onsubmit = async (e) => {
     token = r.token; localStorage.setItem(CHAVE, token); f.reset(); verSenha(false); if (primeiro) $("bPrimeiro").click(); await iniciar();
   } catch (x) { erro("eLogin", x.message); }
 };
+document.querySelectorAll(".tema").forEach((b) => b.onclick = () => {
+  const t = document.documentElement.dataset.tema === "escuro" ? "claro" : "escuro";
+  document.documentElement.dataset.tema = t; try { localStorage.setItem("checkout_tema", t); } catch { /* vale só nesta visita */ }
+  if (tela === "conferencia") campo.focus(); // o leitor precisa do campo sempre ativo
+});
 $("bSair").onclick = async () => { await api("sair").catch(() => {}); sairLocal(); };
 
 const opcoes = (obj, todas) => `<option value="">${todas}</option>` + Object.entries(obj).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join("");
