@@ -290,7 +290,7 @@ async function painel() {
   const e = d.etapas, h = d.envio_hoje, p = d.pendencias;
   const parada = (c) => !c.ultimo_ok || Date.now() - new Date(c.ultimo_ok) > 20 * 60000;
   const quadro = (nome, n, texto, ir, cor) => `<button class="quadro" ${ir} style="--c:${cor}"><h2>${nome}</h2><b>${Number(n ?? 0)}</b><span>${texto}</span></button>`;
-  $("painel").innerHTML = `<div class="quadros">${quadro("Separação", e.a_separar, "aguardando separação", `data-etapa="a_separar"`, "#e08a1e")}${quadro("Conferência", e.a_conferir, "aguardando conferência", `data-etapa="a_conferir"`, "#e0507f")}${quadro("Expedição", e.a_imprimir, "conferidos, esperando a etiqueta", `data-etapa="a_imprimir"`, "#9b51a8")}${quadro("Aguardando coleta", d.aguardando_coleta, "prontos, esperando a coleta", `data-filtro="aguardando_coleta"`, "#2b9fc4")}</div>
+  $("painel").innerHTML = `<div class="quadros">${quadro("Separação", e.a_separar, "aguardando separação", `data-abre="separacao"`, "#e08a1e")}${quadro("Conferência", e.a_conferir, "aguardando conferência", `data-abre="conferencia"`, "#e0507f")}${quadro("Expedição", e.a_imprimir, "conferidos, esperando a etiqueta", `data-etapa="a_imprimir"`, "#9b51a8")}${quadro("Aguardando coleta", d.aguardando_coleta, "prontos, esperando a coleta", `data-filtro="aguardando_coleta"`, "#2b9fc4")}</div>
   <h2>Hoje</h2><div class="grade">${num(h.pendentes, "Envio hoje, ainda pendente", `data-filtro="envio_hoje"`, 1)}${num(h.atrasados, "Envio atrasado", `data-filtro="atrasados"`, 1)}<div class="num"><b>${Number(d.conferidos_hoje)}</b><span>Conferidos hoje</span></div></div>
   <h2>Pendências</h2><div class="grade">${num(p.sem_etiqueta, "Sem etiqueta", `data-filtro="sem_etiqueta"`, 1)}${num(p.cancelado_separado, "Cancelado depois de separado", `data-filtro="cancelado_separado"`, 1)}${num(p.falha_sync, "Falha de sincronização", `data-filtro="falha_sync"`, 1)}</div>
   <h2>Por conta</h2><div class="rola"><table><thead><tr><th>Conta</th><th class="n">Separação</th><th class="n">Conferência</th><th class="n">Expedição</th><th class="n">Aguardando coleta</th><th class="n">Aguardando ML</th><th class="n">Sem status</th><th>Atualizado</th></tr></thead><tbody>
@@ -300,6 +300,8 @@ async function painel() {
 }
 $("painel").onclick = (ev) => {
   const b = ev.target.closest("button"); if (!b) return;
+  // O quadro conta todos os pedidos, então a Separação abre sem filtro.
+  if (b.dataset.abre) { if (b.dataset.abre === "separacao") $("fSep").reset(); return mostrar(b.dataset.abre); }
   const f = $("fFiltros"); f.reset();
   for (const k of ["filtro", "etapa", "conta"]) if (b.dataset[k]) f[k].value = b.dataset[k];
   pagina = 1; mostrar("pedidos");
