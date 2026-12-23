@@ -59,7 +59,7 @@ form.col{display:grid;gap:12px}label{display:grid;gap:4px;font-size:14px;color:v
 .cab thead th{background:#2f6473;color:#fff;font-weight:600}.cab td{vertical-align:middle}
 .escolha{display:flex;gap:4px;margin-bottom:12px}.escolha button[aria-pressed=true]{background:var(--acao);color:var(--acao-tinta);border-color:var(--acao);font-weight:600}
 .qsku{display:block;font:700 24px/1.25 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}.qsku i{font-style:normal;color:var(--alerta);white-space:nowrap}
-.cab td.qtd{font-size:24px;font-weight:700}
+.cab .qsku{font-size:20px;min-width:130px}.cab td.qtd{font-size:24px;font-weight:700}
 .confirmar{font-size:20px;min-height:60px;padding:8px 28px}
 .cabeca{display:flex;gap:12px;align-items:center;padding:12px 16px}.cabeca h2{margin:0}
 .grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
@@ -386,8 +386,8 @@ async function separacaoPedidos() {
   let l; try { l = await api("separacao_pedidos", { ...filtroSep(), feitos }); erro("aviso"); } catch (x) { if (token) erro("aviso", x.message); return; }
   if (vez !== vezSep) return;
   const botao = (p) => p.separado ? "Ver" : !p.operador_id ? "Iniciar" : p.operador_id === eu ? "Continuar" : "Assumir";
-  $("listaSep").innerHTML = `<p class="fraca">${l.length} ${l.length === 1 ? "pedido" : "pedidos"}</p>` + (l.length ? `<div class="rola"><table class="lista cab"><thead><tr><th>Ação</th><th>Pedido</th><th>Nota fiscal</th><th class="n">Qtde peças</th><th>Data</th><th>Pedido canal</th><th>Transporte</th><th>Operador</th><th>Envio até</th></tr></thead><tbody>
-  ${l.map((p) => `<tr><td class="cheia"><button class="p" style="color:var(--acao-tinta);padding:8px 16px" data-iniciar="${p.id}" data-feito="${p.separado ? 1 : ""}">${botao(p)}</button></td><td data-r="Pedido">${esc(p.numero)}<br><span class="fraca">${esc(p.conta)}</span></td><td data-r="Nota fiscal">${esc(p.nf) || "–"}</td><td data-r="Qtde peças" class="n qtd">${p.unidades}</td><td data-r="Data">${dia(p.data)}</td><td data-r="Pedido canal">${icone(p)}${p.numero_loja !== p.numero ? `<br><span class="fraca">${esc(p.numero_loja)}</span>` : ""}</td><td data-r="Transporte">${esc(modo(p)?.[1] ?? "–")}</td><td data-r="Operador">${esc(p.operador ?? "Nenhum")}</td><td data-r="Envio até">${dia(p.dia_envio) || "–"}</td></tr>`).join("")}</tbody></table></div>` : `<p>${feitos ? "Nenhum pedido separado esperando conferência." : "Nenhum pedido para separar com esse filtro."}</p>`);
+  $("listaSep").innerHTML = `<p class="fraca">${l.length} ${l.length === 1 ? "pedido" : "pedidos"}</p>` + (l.length ? `<div class="rola"><table class="lista cab"><thead><tr><th>Ação</th><th>SKU</th><th>Pedido</th><th>Nota fiscal</th><th class="n">Qtde peças</th><th>Data</th><th>Pedido canal</th><th>Transporte</th><th>Operador</th><th>Envio até</th></tr></thead><tbody>
+  ${l.map((p) => `<tr><td class="cheia"><button class="p" style="color:var(--acao-tinta);padding:8px 16px" data-iniciar="${p.id}" data-feito="${p.separado ? 1 : ""}">${botao(p)}</button></td><td data-r="SKU" class="cheia">${p.itens.map((i) => qtdSku(i.qtd, i.sku)).join("")}</td><td data-r="Pedido">${esc(p.numero)}<br><span class="fraca">${esc(p.conta)}</span></td><td data-r="Nota fiscal">${esc(p.nf) || "–"}</td><td data-r="Qtde peças" class="n qtd">${p.unidades}</td><td data-r="Data">${dia(p.data)}</td><td data-r="Pedido canal">${icone(p)}${p.numero_loja !== p.numero ? `<br><span class="fraca">${esc(p.numero_loja)}</span>` : ""}</td><td data-r="Transporte">${esc(modo(p)?.[1] ?? "–")}</td><td data-r="Operador">${esc(p.operador ?? "Nenhum")}</td><td data-r="Envio até">${dia(p.dia_envio) || "–"}</td></tr>`).join("")}</tbody></table></div>` : `<p>${feitos ? "Nenhum pedido separado esperando conferência." : "Nenhum pedido para separar com esse filtro."}</p>`);
 }
 const produtos = (itens, qtd) => itens.map((i) => {
   const feita = qtd === "bipar" ? i.bipado >= i.precisa : i.separado;
