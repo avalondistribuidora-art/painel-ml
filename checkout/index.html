@@ -124,8 +124,7 @@ nav{order:3;flex:1 0 100%;gap:0}nav button{padding:8px 3px;font-size:13px;flex:1
   <main>
     <p class="erro" id="aviso" role="alert" hidden></p>
     <section id="painel" aria-label="Dashboard"></section>
-    <section id="pedidos" hidden>
-      <h1>Pedidos</h1>
+    <section id="pedidos" hidden aria-label="Pedidos">
       <form class="filtros" id="fFiltros">
         <label class="larga">Buscar por nº do pedido, NF, rastreio, SKU ou cliente<input name="busca" type="search" maxlength="80"></label>
         <label>Conta<select name="conta"></select></label>
@@ -138,8 +137,7 @@ nav{order:3;flex:1 0 100%;gap:0}nav button{padding:8px 3px;font-size:13px;flex:1
       </form>
       <div id="resultado" aria-live="polite"></div>
     </section>
-    <section id="separacao" hidden>
-      <h1>Separação de pedidos</h1>
+    <section id="separacao" hidden aria-label="Separação">
       <div class="escolha nao-imprime" role="group" aria-label="Como ver a separação"><button data-ver="pedido" aria-pressed="true">Por pedido</button><button data-ver="peca" aria-pressed="false">Por peça</button></div>
       <form class="filtros" id="fSep">
         <label>Conta<select name="conta"></select></label>
@@ -154,8 +152,7 @@ nav{order:3;flex:1 0 100%;gap:0}nav button{padding:8px 3px;font-size:13px;flex:1
       <div id="recadoSep" class="recado nao-imprime" role="status" hidden></div>
       <div id="listaSep" style="margin-top:12px"></div>
     </section>
-    <section id="conferencia" hidden>
-      <h1>Conferência</h1>
+    <section id="conferencia" hidden aria-label="Conferência">
       <p class="erro" id="semAgente" hidden>⚠ O PC das impressoras está desligado. As etiquetas ficam na fila até ele ligar.</p>
       <form id="fBipe" class="linha">
         <label>Bipe o SKU da peça<input class="bipe" name="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60"></label>
@@ -167,8 +164,7 @@ nav{order:3;flex:1 0 100%;gap:0}nav button{padding:8px 3px;font-size:13px;flex:1
       <h2>Pedidos para conferir</h2><p class="fraca" id="faltam"></p><div id="paraConferir"></div>
       <h2>Suas últimas impressões</h2><div id="trabalhos"></div>
     </section>
-    <section id="acessos" hidden>
-      <h1>Acessos</h1>
+    <section id="acessos" hidden aria-label="Acessos">
       <p class="fraca">Gera um código que vale uma vez, por 48 horas. A pessoa entra em "Primeiro acesso ou senha nova" e escolhe a própria senha. Para redefinir a senha de alguém, gere de novo com o mesmo usuário.</p>
       <form class="filtros" id="fAcesso">
         <label>Nome<input name="nome" required maxlength="60"></label>
