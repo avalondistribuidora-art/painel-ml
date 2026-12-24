@@ -57,7 +57,6 @@ form.col{display:grid;gap:12px}label{display:grid;gap:4px;font-size:14px;color:v
 .produto>div{flex:1;min-width:0}.produto .sku{font-size:36px;font-weight:700;white-space:normal;overflow-wrap:anywhere;line-height:1.2}.produto b{font-size:44px;font-variant-numeric:tabular-nums}
 .produto.feita{box-shadow:inset 6px 0 var(--ok)}.produto.feita b{color:var(--ok)}
 .cab thead th{background:#2f6473;color:#fff;font-weight:600}.cab td{vertical-align:middle}
-.escolha{display:flex;gap:4px;margin-bottom:12px}.escolha button[aria-pressed=true]{background:var(--acao);color:var(--acao-tinta);border-color:var(--acao);font-weight:600}
 .qsku{display:block;font:700 24px/1.25 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}.qsku i{font-style:normal;color:var(--alerta);white-space:nowrap}
 .cab .qsku{font-size:20px;min-width:130px}.cab td.qtd{font-size:24px;font-weight:700}
 .confirmar{font-size:20px;min-height:60px;padding:8px 28px}
@@ -86,11 +85,8 @@ ol{list-style:none;margin:0;padding:0}ol li{padding:7px 0;border-top:1px solid v
 .recado.ok{border-color:var(--ok);color:var(--ok)}.recado.ruim{border-color:var(--alerta);background:var(--alerta-f);color:var(--alerta)}
 .peca{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px;border-top:1px solid var(--linha);font-size:18px}
 .peca b{font-size:28px;font-variant-numeric:tabular-nums;white-space:nowrap}.peca.feita{color:var(--ok)}
-.sep label{display:flex;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid var(--linha);font-size:16px;color:var(--tinta);cursor:pointer}
-.sep input{width:26px;height:26px;min-height:0;flex:none}
-.sep .feita{color:var(--fraca);text-decoration:line-through}
-video{width:100%;max-height:45vh;object-fit:cover;border-radius:6px;background:#000;margin-top:8px}
-@media print{header,.filtros,#aviso,.nao-imprime{display:none!important}body{background:#fff;color:#000}.sep label{break-inside:avoid;padding:4px 0}h2{break-after:avoid}}
+.pecas .item{display:flex;align-items:center;gap:12px;min-width:250px}.pecas .marca{display:flex;padding:10px;margin:-10px;cursor:pointer}.pecas input{width:28px;height:28px;min-height:0;flex:none}video{width:100%;max-height:45vh;object-fit:cover;border-radius:6px;background:#000;margin-top:8px}
+@media print{header,.filtros,#aviso,.nao-imprime{display:none!important}body{background:#fff;color:#000}.pecas tr{break-inside:avoid}.pecas th,.pecas td{padding:4px 6px}h2{break-after:avoid}}
 @media(max-width:700px){
 nav{order:3;flex:1 0 100%;gap:0;flex-wrap:wrap}nav button{padding:8px 3px;font-size:13px;flex:1 0 auto}header .logo{margin-right:auto;height:34px}#quem{display:none}.lista td.n{text-align:left}
  .quadros{grid-template-columns:1fr 1fr;gap:8px}.quadro:last-child{grid-column:1/-1}.quadro b{font-size:36px}
@@ -141,12 +137,11 @@ nav{order:3;flex:1 0 100%;gap:0;flex-wrap:wrap}nav button{padding:8px 3px;font-s
       <div id="resultado" aria-live="polite"></div>
     </section>
     <section id="separacao" hidden aria-label="Separação">
-      <div class="escolha nao-imprime" role="group" aria-label="Como ver a separação"><button data-ver="pedido" aria-pressed="true">Por pedido</button><button data-ver="peca" aria-pressed="false">Por peça</button></div>
       <form class="filtros" id="fSep">
         <label>Conta<select name="conta"></select></label>
         <label>Envio<select name="hoje"><option value="">Todos os liberados</option><option value="1">Envio até hoje</option></select></label>
-        <label id="lFeitos">Situação<select name="feitos"><option value="">A separar</option><option value="1">Já separados</option></select></label>
-        <button type="button" id="bImprimirLista" hidden>Imprimir lista</button>
+        <label>Situação<select name="feitos"><option value="">A separar</option><option value="1">Já separados</option></select></label>
+        <button type="button" id="bImprimirLista">Imprimir lista</button>
       </form>
       <form id="fSepBipe" class="linha nao-imprime">
         <label>Bipe o SKU da peça para tirar da lista<input class="bipe" name="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60"></label>
@@ -281,7 +276,7 @@ function mostrar(t) {
   if (t !== "conferencia") pararCamera();
   for (const s of ["painel", "separacao", "conferencia", "coleta", "pedidos", "acessos"]) $(s).hidden = s !== t;
   document.querySelectorAll("[data-tela]").forEach((b) => b.dataset.tela === t ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
-  if (t === "painel") painel(); if (t === "pedidos") buscar(); if (t === "separacao") { $("recadoSep").hidden = true; verSeparacao(); focarSep(); } if (t === "conferencia") abrirConferencia(); if (t === "coleta") { coletados = []; verColeta(); }
+  if (t === "painel") painel(); if (t === "pedidos") buscar(); if (t === "separacao") { $("recadoSep").hidden = true; separacao(); focarSep(); } if (t === "conferencia") abrirConferencia(); if (t === "coleta") { coletados = []; verColeta(); }
 }
 document.querySelectorAll("[data-tela]").forEach((b) => b.onclick = () => mostrar(b.dataset.tela));
 
@@ -389,7 +384,6 @@ async function abrir(id) {
   $("detalhe").showModal();
 }
 $("detalhe").onclick = (e) => {
-  const s = e.target.closest("[data-sep]"); if (s) return separarPedido(Number(s.dataset.id), s.dataset.sep);
   const r = e.target.closest("[data-reimprimir]"); if (r) { $("detalhe").close(); mostrar("conferencia"); reimprimir(Number(r.dataset.reimprimir)); return; } if (e.target === $("detalhe") || e.target.closest("[data-fechar]")) $("detalhe").close(); };
 
 $("fAcesso").onsubmit = async (e) => {
@@ -406,14 +400,7 @@ $("bChave").onclick = async () => {
 };
 
 // Separação
-let vezSep = 0, ver = "pedido";
-function verSeparacao() {
-  document.querySelectorAll("[data-ver]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.ver === ver));
-  $("bImprimirLista").hidden = ver !== "peca";
-  return ver === "peca" ? separacao() : separacaoPedidos();
-}
-document.querySelectorAll("[data-ver]").forEach((b) => b.onclick = () => { ver = b.dataset.ver; $("listaSep").innerHTML = ""; verSeparacao(); focarSep(); });
-// No celular não foca sozinho, para o teclado não cobrir a lista.
+let vezSep = 0;// No celular não foca sozinho, para o teclado não cobrir a lista.
 function focarSep() { if (matchMedia("(pointer:fine)").matches) $("fSepBipe").codigo.focus({ preventScroll: true }); }
 function separou(r) {
   $("recadoSep").hidden = false;
@@ -421,60 +408,31 @@ function separou(r) {
 }
 $("fSepBipe").onsubmit = (e) => {
   e.preventDefault(); const c = e.target.codigo, sku = c.value.trim().toUpperCase(); c.value = ""; c.focus(); if (!sku) return;
-  fila = fila.then(async () => { try { separou(await api("separar_bip", { ...filtroSep(), sku })); } catch (x) { separou({ erro: x.message }); } await verSeparacao(); });
+  fila = fila.then(async () => { try { separou(await api("separar_bip", { ...filtroSep(), sku })); } catch (x) { separou({ erro: x.message }); } await separacao(); });
 };
-async function separacaoPedidos() {
+const filtroSep = () => ({ conta: $("fSep").conta.value, hoje: $("fSep").hoje.value === "1" });
+// Uma linha por peça de cada pedido, na ordem dos corredores.
+async function separacao() {
   const vez = ++vezSep, feitos = $("fSep").feitos.value === "1";
-  let l; try { l = await api("separacao_pedidos", { ...filtroSep(), feitos }); erro("aviso"); } catch (x) { if (token) erro("aviso", x.message); return; }
+  let l; try { l = await api("separacao_linhas", { ...filtroSep(), feitos }); erro("aviso"); } catch (x) { if (token) erro("aviso", x.message); return; }
   if (vez !== vezSep) return;
-  const botao = (p) => p.separado ? "Ver" : !p.operador_id ? "Iniciar" : p.operador_id === eu ? "Continuar" : "Assumir";
-  $("listaSep").innerHTML = `<p class="fraca">${l.length} ${l.length === 1 ? "pedido" : "pedidos"}</p>` + (l.length ? `<div class="rola"><table class="lista cab"><thead><tr><th>Ação</th><th>SKU</th><th>Pedido</th><th>Nota fiscal</th><th class="n">Qtde peças</th><th>Data</th><th>Pedido canal</th><th>Transporte</th><th>Operador</th><th>Envio até</th></tr></thead><tbody>
-  ${l.map((p) => `<tr><td class="cheia"><button class="p" style="color:var(--acao-tinta);padding:8px 16px" data-iniciar="${p.id}" data-feito="${p.separado ? 1 : ""}">${botao(p)}</button></td><td data-r="SKU" class="cheia">${p.itens.map((i) => qtdSku(i.qtd, i.sku)).join("")}</td><td data-r="Pedido">${esc(p.numero)}<br><span class="fraca">${esc(p.conta)}</span></td><td data-r="Nota fiscal">${esc(p.nf) || "–"}</td><td data-r="Qtde peças" class="n qtd">${p.unidades}</td><td data-r="Data">${dia(p.data)}</td><td data-r="Pedido canal">${icone(p)}${p.numero_loja !== p.numero ? `<br><span class="fraca">${esc(p.numero_loja)}</span>` : ""}</td><td data-r="Transporte">${esc(modo(p)?.[1] ?? "–")}</td><td data-r="Operador">${esc(p.operador ?? "Nenhum")}</td><td data-r="Envio até">${dia(p.dia_envio) || "–"}</td></tr>`).join("")}</tbody></table></div>` : `<p>${feitos ? "Nenhum pedido separado esperando conferência." : "Nenhum pedido para separar com esse filtro."}</p>`);
+  const pecas = l.reduce((s, p) => s + p.unidades, 0), pedidos = new Set(l.map((p) => p.id)).size;
+  $("listaSep").innerHTML = l.length ? `<p class="fraca">${pecas} ${pecas === 1 ? "peça" : "peças"} em ${pedidos} ${pedidos === 1 ? "pedido" : "pedidos"}</p><div class="rola"><table class="lista cab pecas"><thead><tr><th>SKU</th><th>Pedido</th><th>Nota fiscal</th><th class="n">Qtd</th><th>Data</th><th>Pedido canal</th><th>Transporte</th><th>Operador</th><th>Envio até</th></tr></thead><tbody>
+  ${l.map((p) => `<tr><td class="cheia"><div class="item"><label class="marca"><input type="checkbox" data-id="${p.id}" data-sku="${esc(p.sku)}" aria-label="${esc(p.sku)} do pedido ${esc(p.numero)} separado" ${feitos ? "checked" : ""}></label>${foto(p.foto, p.sku)}<div>${qtdSku(p.unidades, p.sku)}<span class="fraca">${esc(p.kit ? `Kit ${p.kit}` : p.descricao)}</span></div></div></td><td data-r="Pedido"><button data-ver-pedido="${p.id}">${esc(p.numero)}</button><br><span class="fraca">${esc(p.conta)}${p.skus > 1 ? ` · ${p.skus} SKUs` : ""}</span></td><td data-r="Nota fiscal">${esc(p.nf) || "–"}</td><td data-r="Qtd" class="n qtd">${p.unidades}</td><td data-r="Data">${dia(p.data)}</td><td data-r="Pedido canal">${icone(p)}${p.numero_loja !== p.numero ? `<br><span class="fraca">${esc(p.numero_loja)}</span>` : ""}</td><td data-r="Transporte">${esc(modo(p)?.[1] ?? "–")}</td><td data-r="Operador">${esc(p.operador ?? "Nenhum")}</td><td data-r="Envio até">${dia(p.dia_envio) || "–"}</td></tr>`).join("")}</tbody></table></div>` : `<p>${feitos ? "Nenhuma peça separada esperando conferência." : "Nenhuma peça para separar com esse filtro."}</p>`;
 }
-const produtos = (itens, qtd) => itens.map((i) => {
-  const feita = qtd === "bipar" ? i.bipado >= i.precisa : i.separado;
-  return `<div class="produto${feita ? " feita" : ""}">${foto(i.foto, i.sku)}<div><div class="sku">${esc(i.sku)}</div><div class="fraca">${esc(i.descricao)}</div>${qtd === "bipar" ? `<b>${i.bipado}/${i.precisa}</b>` : i.precisa > 1 ? `<b>${i.precisa} un.</b>` : ""}${qtd !== "bipar" && feita ? "<div>✓ Separado</div>" : ""}</div></div>`;
-}).join("");
-function mostrarSep(p) {
-  $("detalhe").innerHTML = `<div class="topo"><h1 id="dTitulo">${icone(p)} Pedido ${esc(p.numero)} · ${esc(p.conta)}</h1><button data-fechar>Fechar</button></div>
-  ${p.separado ? "" : `<form class="linha" data-bipe="${p.id}"><label>Bipe o SKU da peça<input class="bipe" name="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60"></label><button class="p">OK</button></form><div id="recadoDlg" class="recado" role="status" hidden></div>`}
-  <div class="rola" style="margin-top:12px">${produtos(p.itens)}</div>
-  <div class="linha" style="margin-top:12px">${p.separado ? `<button data-sep="desfazer" data-id="${p.id}">Desfazer separação</button>` : `<button data-sep="separar" data-id="${p.id}">Separar tudo sem bipar</button>`}</div>`;
-  if (!$("detalhe").open) $("detalhe").showModal();
-  $("detalhe").querySelector("[name=codigo]")?.focus();
-}
-$("detalhe").onsubmit = (e) => {
-  e.preventDefault(); const c = e.target.codigo, id = Number(e.target.dataset.bipe), sku = c.value.trim().toUpperCase(); c.value = ""; c.focus(); if (!sku) return;
-  const aviso = (msg, tipo) => { if (!$("recadoDlg")) return; $("recadoDlg").hidden = false; recado(msg, tipo, "recadoDlg"); };
+const produtos = (itens) => itens.map((i) => `<div class="produto${i.bipado >= i.precisa ? " feita" : ""}">${foto(i.foto, i.sku)}<div><div class="sku">${esc(i.sku)}</div><div class="fraca">${esc(i.descricao)}</div><b>${i.bipado}/${i.precisa}</b></div></div>`).join("");
+$("fSep").onchange = () => separacao();
+$("listaSep").onclick = (e) => { const b = e.target.closest("[data-ver-pedido]"); if (b) abrir(Number(b.dataset.verPedido)); };
+$("bImprimirLista").onclick = () => window.print();
+$("listaSep").onchange = (e) => {
+  const c = e.target.closest("[data-sku]"); if (!c) return;
+  const desfazer = !c.checked, dados = { id: Number(c.dataset.id), sku: c.dataset.sku, desfazer }; c.disabled = true;
   fila = fila.then(async () => {
-    let r; try { r = await api("separar_bip", { id, sku }); } catch (x) { return aviso(x.message, "ruim"); }
-    if (r.erro) return aviso(r.erro, "ruim");
-    if (r.pedido_pronto) { $("detalhe").close(); separou(r); focarSep(); } else if ($("detalhe").open) { mostrarSep(r.pedido); aviso(`${r.sku} separado. Bipe a próxima peça.`, "ok"); }
-    await separacaoPedidos();
+    let r; try { r = await api("separar_item", dados); } catch (x) { r = { erro: x.message }; }
+    if (r.erro || !desfazer) separou(r); else { $("recadoSep").hidden = false; recado(`${dados.sku} voltou para a separação.`, "ok", "recadoSep"); }
+    await separacao(); focarSep();
   });
 };
-async function separarPedido(id, modoSep) {
-  let p; try { p = await api("separar_pedido", { id, modo: modoSep }); erro("aviso"); } catch (x) { if ($("detalhe").open) $("detalhe").close(); if (token) erro("aviso", x.message); return; }
-  if (p.erro || modoSep === "separar" || modoSep === "desfazer") { if ($("detalhe").open) $("detalhe").close(); await separacaoPedidos(); if (p.erro) erro("aviso", p.erro); return; }
-  mostrarSep(p);
-  separacaoPedidos();
-}
-const filtroSep = () => ({ conta: $("fSep").conta.value, hoje: $("fSep").hoje.value === "1" });
-async function separacao(acao = "separacao", dados = {}) {
-  const vez = ++vezSep;
-  let l; try { l = await api(acao, { ...filtroSep(), ...dados }); erro("aviso"); } catch (x) { if (token) erro("aviso", x.message); if (acao === "separar") separacao(); return; }
-  if (vez !== vezSep) return;
-  const soma = (k) => l.reduce((s, i) => s + i[k], 0), feitos = $("fSep").feitos.value === "1";
-  const lista = l.filter((i) => feitos ? i.separadas > 0 : i.separadas < i.unidades);
-  $("listaSep").innerHTML = (l.length ? `<p>${soma("separadas")} de ${soma("unidades")} peças separadas</p>` : "") + (lista.length ? `<div class="rola sep">${lista.map((i) =>
-    `<label><input type="checkbox" data-sku="${esc(i.sku)}" ${feitos ? "checked" : ""}>${foto(i.foto, i.sku)}<span>${qtdSku(feitos ? i.separadas : i.unidades - i.separadas, i.sku)}<span class="fraca">${esc(i.descricao)}</span></span></label>`).join("")}</div>`
-    : `<p>${feitos ? "Nenhuma peça separada ainda." : l.length ? "Tudo separado." : "Nenhuma peça para separar com esse filtro."}</p>`);
-}
-$("fSep").onchange = () => verSeparacao();
-$("listaSep").onclick = (e) => { const b = e.target.closest("[data-iniciar]"); if (b) separarPedido(Number(b.dataset.iniciar), "iniciar"); };
-$("bImprimirLista").onclick = () => window.print();
-$("listaSep").onchange = (e) => { const c = e.target.closest("[data-sku]"); if (c) separacao("separar", { sku: c.dataset.sku, desfazer: !c.checked }).then(focarSep); };
-
 // Conferência
 // Uma Zebra só. O servidor e o agente aceitam 1 e 2, se um dia entrar a segunda.
 const impressora = 1;
@@ -490,7 +448,7 @@ function apito(bom) {
 function recado(msg, tipo, onde = "recado") { $(onde).textContent = msg; $(onde).className = `recado ${tipo ?? ""}${onde === "recadoSep" ? " nao-imprime" : ""}`; if (tipo) apito(tipo === "ok"); }
 function mostrarAberto() {
   const p = aberto ?? ultimo;
-  $("aberto").innerHTML = p?.itens ? `<div class="rola"><div class="cabeca">${icone(p)}<h2>${aberto ? "" : "Conferido: "}Pedido ${esc(p.numero)} · ${esc(p.conta)}${p.nf ? ` · NF ${esc(p.nf)}` : ""}</h2></div>${produtos(p.itens, "bipar")}</div>
+  $("aberto").innerHTML = p?.itens ? `<div class="rola"><div class="cabeca">${icone(p)}<h2>${aberto ? "" : "Conferido: "}Pedido ${esc(p.numero)} · ${esc(p.conta)}${p.nf ? ` · NF ${esc(p.nf)}` : ""}</h2></div>${produtos(p.itens)}</div>
   ${aberto ? `<div class="linha" style="margin-top:8px">${aberto.completo ? `<button class="p confirmar" data-concluir>Confirmar e imprimir</button>` : ""}<button data-soltar>Deixar para depois</button></div>` : ""}` : "";
 }
 // Só redesenha se mudou, para a lista não piscar nem perder o clique.
@@ -569,7 +527,7 @@ $("bCamera").onclick = async () => {
 };
 setInterval(() => { if (token && tela === "conferencia" && !document.hidden) verFila(); }, 5000);
 
-setInterval(() => { if (!token || document.hidden) return; if (tela === "painel") painel(); if (tela === "coleta") verColeta(); if (tela === "separacao" && ver === "pedido" && !$("detalhe").open) separacaoPedidos(); }, 60000);
+setInterval(() => { if (!token || document.hidden) return; if (tela === "painel") painel(); if (tela === "coleta") verColeta(); if (tela === "separacao" && !$("detalhe").open) separacao(); }, 60000);
 if (token) iniciar().catch((x) => { if (token) { $("app").hidden = false; erro("aviso", x.message); } }); else $("login").hidden = false;
 </script>
 </body>
